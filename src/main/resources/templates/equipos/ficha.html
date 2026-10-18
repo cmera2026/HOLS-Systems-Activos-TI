@@ -123,17 +123,20 @@
                     </section>
                 </div>
 
-                <section class="card">
+                <!-- Cada pestaña aparece solo si el rol tiene su permiso (HISTORIAL_VER / DOC_VER) -->
+                <section class="card" th:if="${historial != null or documentos != null}">
                     <div class="pestanas" role="tablist">
-                        <button type="button" role="tab" class="pestana" aria-selected="true"
+                        <button type="button" role="tab" class="pestana" aria-selected="true" th:if="${historial}"
                                 aria-controls="panel-historial" id="tab-historial"
                                 th:text="'Historial (' + ${#lists.size(historial)} + ')'">Historial</button>
-                        <button type="button" role="tab" class="pestana" aria-selected="false"
+                        <button type="button" role="tab" class="pestana" th:if="${documentos}"
+                                th:attr="aria-selected=${historial == null}"
                                 aria-controls="documentos" id="tab-documentos"
                                 th:text="'Documentos (' + ${#lists.size(documentos)} + ')'">Documentos</button>
                     </div>
 
-                    <div id="panel-historial" class="card-cuerpo" role="tabpanel" aria-labelledby="tab-historial">
+                    <div id="panel-historial" class="card-cuerpo" role="tabpanel" aria-labelledby="tab-historial"
+                         th:if="${historial}">
                         <ol class="linea-tiempo">
                             <li th:each="m : ${historial}">
                                 <div>
@@ -154,7 +157,8 @@
                         <p class="suave texto-chico">El historial se escribe solo y no se puede editar ni borrar.</p>
                     </div>
 
-                    <div id="documentos" class="card-cuerpo" role="tabpanel" aria-labelledby="tab-documentos" hidden>
+                    <div id="documentos" class="card-cuerpo" role="tabpanel" aria-labelledby="tab-documentos"
+                         th:if="${documentos}" th:hidden="${historial != null}">
                         <ul class="lista-documentos">
                             <li th:each="d : ${documentos}">
                                 <div>
@@ -164,7 +168,7 @@
                                         FACTURA · 120 KB</p>
                                     <p class="medio texto-chico" th:if="${d.descripcion}" th:text="${d.descripcion}"></p>
                                 </div>
-                                <a sec:authorize="hasAuthority('DOC_VER')" class="boton boton-secundario"
+                                <a class="boton boton-secundario"
                                    th:href="@{/documentos/{id}(id=${d.idDocumento})}">Descargar</a>
                             </li>
                             <li th:if="${#lists.isEmpty(documentos)}" class="suave">Sin documentos adjuntos.</li>

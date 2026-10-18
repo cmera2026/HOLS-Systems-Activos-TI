@@ -16,6 +16,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -57,11 +58,16 @@ public class FichaEquipoWebController {
 
     @GetMapping
     @PreAuthorize(Permisos.EQUIPO_VER)
-    public String ficha(@PathVariable Integer id, Model model) {
+    public String ficha(@PathVariable Integer id, Authentication auth, Model model) {
         Ficha ficha = consultas.ficha(id);
         model.addAttribute("equipo", ficha);
-        model.addAttribute("historial", consultas.historial(id));
-        model.addAttribute("documentos", consultas.documentos(id));
+        // Historial y documentos tienen su propio permiso, igual que en la API
+        if (tiene(auth, "HISTORIAL_VER")) {
+            model.addAttribute("historial", consultas.historial(id));
+        }
+        if (tiene(auth, "DOC_VER")) {
+            model.addAttribute("documentos", consultas.documentos(id));
+        }
         model.addAttribute("idAsignacionAbierta", consultas.asignacionAbierta(id).orElse(null));
         model.addAttribute("estadosDestino", estadosDestino(ficha.estado()));
         model.addAttribute("tiposDocumento", catalogo.tiposDocumento());
@@ -109,6 +115,10 @@ public class FichaEquipoWebController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/equipos/" + id + "#documentos";
+    }
+
+    private static boolean tiene(Authentication auth, String permiso) {
+        return auth.getAuthorities().stream().anyMatch(a -> permiso.equals(a.getAuthority()));
     }
 
     /**
