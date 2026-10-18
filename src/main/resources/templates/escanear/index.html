@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<!-- Pantalla 11: vista móvil del técnico. La lectura con cámara está en js/escanear.js -->
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Escanear QR')}"></head>
+<body>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: menu('escanear')}"></aside>
+
+    <div>
+        <header th:replace="~{fragments/layout :: barraMovil}"></header>
+
+        <main class="contenido contenido-angosto">
+            <div class="encabezado-titulo">
+                <h1>Escanear equipo</h1>
+                <p>
+                    <span sec:authentication="principal.nombreCompleto">Usuario</span> ·
+                    <span sec:authentication="principal.rolNombre">Rol</span>
+                </p>
+            </div>
+
+            <section class="card visor" data-escaner th:attr="data-ruta-qr=@{/q/},data-ruta-buscar=@{/escanear/buscar}">
+                <video class="visor-video" playsinline muted hidden></video>
+                <div class="visor-marco" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                </div>
+                <button type="button" class="boton" data-iniciar-camara>Activar cámara</button>
+                <p class="visor-estado" data-estado-escaner role="status">
+                    Apunta la cámara al código QR pegado en el equipo.</p>
+            </section>
+
+            <div class="aviso">
+                <span>También puedes leer la etiqueta con la cámara normal del celular: el enlace abre la ficha del
+                    equipo directamente.</span>
+            </div>
+
+            <form class="card card-cuerpo" th:action="@{/escanear/buscar}" method="get">
+                <label for="codigo" class="etiqueta">¿No se lee? Escribe el código</label>
+                <div class="fila-busqueda">
+                    <input id="codigo" name="codigo" class="input mono" placeholder="EQ-000001 o número de serie"
+                           maxlength="60" autocomplete="off" required>
+                    <button type="submit" class="boton">Buscar</button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+<script th:src="@{/js/escanear.js}" defer></script>
+</body>
+</html>

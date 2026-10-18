@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Panel')}"></head>
+<body>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: menu('panel')}"></aside>
+
+    <div>
+        <header th:replace="~{fragments/layout :: barraMovil}"></header>
+
+        <main class="contenido">
+            <div class="encabezado">
+                <div class="encabezado-titulo">
+                    <h1>Panel</h1>
+                    <p th:text="${@fmt.hoyLargo()}">Lunes 1 de enero de 2026</p>
+                </div>
+                <form th:if="${panel}" class="buscador buscador-corto" th:action="@{/equipos}" method="get"
+                      role="search">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle>
+                        <path d="m20 20-3.5-3.5"></path></svg>
+                    <label for="q" class="oculto-visual">Buscar equipo</label>
+                    <input id="q" name="q" type="search" placeholder="Buscar por código, serie o modelo">
+                </form>
+                <a sec:authorize="hasAuthority('EQUIPO_CREAR')" class="boton" th:href="@{/equipos/nuevo}">
+                    + Registrar equipo</a>
+            </div>
+
+            <!-- Roles sin acceso a equipos (ej. Auditor) solo ven la bienvenida -->
+            <section th:unless="${panel}" class="card card-cuerpo">
+                <h2>Bienvenido(a), <span sec:authentication="principal.nombreCompleto">usuario</span></h2>
+                <p class="medio">Usa el menú de la izquierda para ir a las opciones de tu rol.</p>
+            </section>
+
+            <th:block th:if="${panel}">
+                <!-- Tarjetas de disponibilidad (CU-13, vista v_disponibilidad) -->
+                <div class="indicadores">
+                    <div class="card indicador">
+                        <div class="indicador-titulo">Equipos registrados</div>
+                        <div class="indicador-valor" th:text="${panel.disponibilidad.total}">0</div>
+                        <div class="indicador-nota"
+                             th:text="${#lists.size(panel.porCliente)} + ' grupos (clientes y stock propio)'">—</div>
+                    </div>
+                    <a class="card indicador" th:each="e : ${panel.disponibilidad.estados}"
+                       th:href="@{/equipos(estado=${e.estado})}">
+                        <div class="indicador-titulo">
+                            <span class="punto"
+                                  th:classappend="${'punto-' + #strings.replace(#strings.toLowerCase(e.estado), '_', '-')}"></span>
+                            <span th:text="${@fmt.estado(e.estado)}">Estado</span>
+                        </div>
+                        <div class="indicador-valor" th:text="${e.cantidad}">0</div>
+                        <div class="indicador-nota">Ver equipos</div>
+                    </a>
+                </div>
+
+                <div class="panel-detalle">
+                    <section class="card card-cuerpo ancho-doble">
+                        <div class="fila-simple">
+                            <h2>Últimos movimientos</h2>
+                            <span class="suave texto-chico">Historial · no editable</span>
+                        </div>
+                        <div>
+                            <a class="movimiento" th:each="m : ${panel.recientes}"
+                               th:href="@{/equipos/{id}(id=${m.idEquipo})}">
+                                <span class="mono texto-chico" th:text="${m.codigoActivo}">EQ-000001</span>
+                                <span class="pill" th:text="${@fmt.movimiento(m.tipo)}">Asignación</span>
+                                <span>
+                                    <span th:text="${m.modelo}">Modelo</span>
+                                    <span class="suave" th:text="'→ ' + ${@fmt.estado(m.estadoNuevo)}">→ Estado</span>
+                                    <span class="suave" th:if="${m.observacion}" th:text="'· ' + ${m.observacion}"></span>
+                                </span>
+                                <span class="fecha" th:text="${@fmt.fechaHora(m.fecha)}">01/01/2026 09:00</span>
+                            </a>
+                            <p class="suave" th:if="${#lists.isEmpty(panel.recientes)}">Todavía no hay movimientos.</p>
+                        </div>
+                    </section>
+
+                    <div class="columna">
+                        <section class="card card-cuerpo">
+                            <h2>Equipos por cliente</h2>
+                            <div class="barra-cliente" th:each="c : ${panel.porCliente}">
+                                <div class="barra-cliente-texto">
+                                    <span th:text="${c.cliente}">Cliente</span>
+                                    <strong th:text="${c.total}">0</strong>
+                                </div>
+                                <div class="barra">
+                                    <div class="barra-relleno"
+                                         th:style="'width:' + ${panel.porcentaje(c.total)} + '%'"></div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="card card-cuerpo garantias">
+                            <h2>Garantías vencidas</h2>
+                            <div class="fila-simple" th:each="g : ${panel.garantiasVencidas}">
+                                <span class="mono" th:text="${g.codigoActivo}">EQ-000003</span>
+                                <span th:text="${g.modelo} + ' · ' + ${@fmt.fecha(g.fechaFin)}">Modelo · fecha</span>
+                            </div>
+                            <p class="suave" th:if="${#lists.isEmpty(panel.garantiasVencidas)}">
+                                No hay equipos en uso con la garantía vencida.</p>
+                        </section>
+                    </div>
+                </div>
+            </th:block>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Equipos')}"></head>
+<body>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: menu('equipos')}"></aside>
+
+    <div>
+        <header th:replace="~{fragments/layout :: barraMovil}"></header>
+
+        <main class="contenido">
+            <div class="encabezado">
+                <div class="encabezado-titulo">
+                    <h1>Equipos</h1>
+                    <p>Inventario de <span sec:authentication="principal.empresa">la empresa</span> y sus clientes</p>
+                </div>
+                <a sec:authorize="hasAuthority('EQUIPO_CREAR')" class="boton" th:href="@{/equipos/nuevo}">
+                    + Registrar equipo</a>
+            </div>
+
+            <!-- Filtros: formulario GET, la búsqueda queda en la URL y se puede compartir -->
+            <section class="card card-cuerpo">
+                <form class="filtros" th:action="@{/equipos}" method="get" role="search">
+                    <label class="buscador" for="q">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle>
+                            <path d="m20 20-3.5-3.5"></path></svg>
+                        <input id="q" name="q" type="search" th:value="${filtro.q}" maxlength="60"
+                               placeholder="Código, número de serie o modelo">
+                    </label>
+
+                    <label for="tipo" class="medio texto-chico">Tipo</label>
+                    <select id="tipo" name="tipo" class="select" data-autoenviar>
+                        <option value="">Todos</option>
+                        <option th:each="t : ${tipos}" th:value="${t.idTipoEquipo}" th:text="${t.nombre}"
+                                th:selected="${t.idTipoEquipo == filtro.tipo}">Laptop</option>
+                    </select>
+
+                    <label for="cliente" class="medio texto-chico">Cliente</label>
+                    <select id="cliente" name="cliente" class="select" data-autoenviar>
+                        <option value="">Todos</option>
+                        <option th:each="c : ${clientes}" th:value="${c.idCliente}" th:text="${c.razonSocial}"
+                                th:selected="${c.idCliente == filtro.cliente}">Cliente</option>
+                    </select>
+
+                    <input type="hidden" name="estado" th:value="${filtro.estado}" th:if="${filtro.estado}">
+                    <button type="submit" class="boton">Buscar</button>
+                </form>
+
+                <div class="chips">
+                    <span class="medio texto-chico">Estado</span>
+                    <a class="chip" th:each="chip : ${chips.values()}" th:href="${chip.url}"
+                       th:attr="aria-current=${chip.activo} ? 'true' : null"
+                       th:text="(${chip.estado} == null ? 'Todos' : ${@fmt.estado(chip.estado)}) + ' · ' + ${chip.cantidad}">
+                        Todos · 0</a>
+                    <span class="suave texto-chico resultados"
+                          th:text="${resultado.total} + (${resultado.total} == 1 ? ' resultado' : ' resultados')">
+                        0 resultados</span>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="tabla-contenedor">
+                    <table class="tabla">
+                        <thead>
+                        <tr>
+                            <th scope="col">Código</th>
+                            <th scope="col">Serie</th>
+                            <th scope="col">Equipo</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Cliente propietario</th>
+                            <th scope="col">Asignado a</th>
+                            <th scope="col">Garantía</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <!-- th:text escapa todo lo que viene de la BD (defensa contra XSS) -->
+                        <tr th:each="e : ${resultado.datos}">
+                            <td class="mono"><a th:href="@{/equipos/{id}(id=${e.idEquipo})}" th:text="${e.codigoActivo}">EQ-000001</a></td>
+                            <td class="mono medio texto-chico" th:text="${e.numeroSerie} ?: '—'">DL5440-0001</td>
+                            <td>
+                                <strong th:text="${e.marca} + ' ' + ${e.modelo}">Dell Latitude 5440</strong>
+                                <span class="suave" th:text="'· ' + ${e.tipoEquipo}">· Laptop</span>
+                            </td>
+                            <td><span th:class="${@fmt.claseEstado(e.estado)}" th:text="${@fmt.estado(e.estado)}">
+                                Disponible</span></td>
+                            <td th:text="${e.clientePropietario} ?: 'Stock propio'">Cliente</td>
+                            <td class="medio"
+                                th:text="${e.colaboradorAsignado} ?: (${e.clienteAsignado} ?: '—')">—</td>
+                            <td>
+                                <span th:if="${e.garantiaVigente == null}" class="suave">—</span>
+                                <span th:if="${e.garantiaVigente == true}" class="pill pill-disponible">Vigente</span>
+                                <span th:if="${e.garantiaVigente == false}" class="pill pill-en-reparacion">Vencida</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(resultado.datos)}">
+                            <td colspan="7" class="vacio">No se encontraron equipos con esos filtros.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="paginacion" th:if="${hayAnterior or haySiguiente}">
+                    <a class="boton boton-secundario" th:if="${hayAnterior}" th:href="${urlAnterior}">Anterior</a>
+                    <span class="suave" th:text="'Página ' + ${resultado.pagina}">Página 1</span>
+                    <a class="boton boton-secundario" th:if="${haySiguiente}" th:href="${urlSiguiente}">Siguiente</a>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

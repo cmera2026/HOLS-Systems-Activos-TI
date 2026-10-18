@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Registrar equipo')}"></head>
+<body>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: menu('equipos')}"></aside>
+
+    <div>
+        <header th:replace="~{fragments/layout :: barraMovil}"></header>
+
+        <main class="contenido">
+            <nav class="migas" aria-label="Ruta">
+                <a th:href="@{/equipos}">Equipos</a> / Registrar equipo
+            </nav>
+            <h1>Registrar equipo</h1>
+
+            <div class="formulario-con-ayuda">
+                <!-- th:object enlaza el formulario con EquipoForm; th:field conecta cada campo -->
+                <form class="card card-cuerpo formulario" th:action="@{/equipos}" th:object="${equipo}" method="post"
+                      novalidate>
+                    <div class="aviso aviso-error" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                        <span th:each="err : ${#fields.globalErrors()}" th:text="${err}">Error</span>
+                    </div>
+
+                    <div class="campo">
+                        <label for="idTipo">Tipo de equipo *</label>
+                        <select th:field="*{idTipo}" class="select" data-filtra-modelos>
+                            <option value="">Elige un tipo</option>
+                            <option th:each="t : ${tipos}" th:value="${t.idTipoEquipo}" th:text="${t.nombre}">
+                                Laptop</option>
+                        </select>
+                    </div>
+
+                    <div class="campo">
+                        <label for="idModelo">Marca y modelo *</label>
+                        <select th:field="*{idModelo}" class="select" th:errorclass="con-error">
+                            <option value="">Elige un modelo</option>
+                            <option th:each="m : ${modelos}" th:value="${m.idModelo}"
+                                    th:text="${m.marca} + ' · ' + ${m.nombre}"
+                                    th:attr="data-tipo=${m.idTipoEquipo},data-requiere-serie=${m.requiereSerie}">
+                                Dell · Latitude 5440</option>
+                        </select>
+                        <span class="ayuda">El modelo ya define la marca y el tipo.</span>
+                        <span class="error-campo" th:if="${#fields.hasErrors('idModelo')}"
+                              th:errors="*{idModelo}">Error</span>
+                    </div>
+
+                    <div class="campo">
+                        <label for="numeroSerie">Número de serie <span id="serie-obligatoria">*</span></label>
+                        <input th:field="*{numeroSerie}" class="input mono" maxlength="60" th:errorclass="con-error">
+                        <span class="ayuda">No se puede repetir en tu empresa. Solo es opcional en accesorios sin
+                            serie, como teclado o mouse.</span>
+                        <span class="error-campo" th:if="${#fields.hasErrors('numeroSerie')}"
+                              th:errors="*{numeroSerie}">Error</span>
+                    </div>
+
+                    <div class="campo">
+                        <label for="idClientePropietario">Cliente propietario</label>
+                        <select th:field="*{idClientePropietario}" class="select">
+                            <option value="">Stock propio</option>
+                            <option th:each="c : ${clientes}" th:value="${c.idCliente}" th:text="${c.razonSocial}">
+                                Cliente</option>
+                        </select>
+                    </div>
+
+                    <div class="campo campo-ancho">
+                        <label for="especificaciones">Especificaciones</label>
+                        <textarea th:field="*{especificaciones}" class="input area" rows="3" maxlength="2000"
+                                  placeholder="Ej. i5-1335U, 16 GB RAM, 512 GB SSD"></textarea>
+                        <span class="error-campo" th:if="${#fields.hasErrors('especificaciones')}"
+                              th:errors="*{especificaciones}">Error</span>
+                    </div>
+
+                    <div class="campo">
+                        <label for="fechaCompra">Fecha de compra</label>
+                        <input th:field="*{fechaCompra}" type="date" class="input" th:errorclass="con-error">
+                        <span class="error-campo" th:if="${#fields.hasErrors('fechaCompra')}"
+                              th:errors="*{fechaCompra}">Error</span>
+                    </div>
+
+                    <div class="campo">
+                        <label for="costoCompra">Costo (S/)</label>
+                        <input th:field="*{costoCompra}" type="number" min="0" step="0.01" class="input"
+                               th:errorclass="con-error">
+                        <span class="error-campo" th:if="${#fields.hasErrors('costoCompra')}"
+                              th:errors="*{costoCompra}">Error</span>
+                    </div>
+
+                    <div class="campo">
+                        <label for="fechaFinGarantia">Garantía hasta</label>
+                        <input th:field="*{fechaFinGarantia}" type="date" class="input" th:errorclass="con-error">
+                        <span class="error-campo" th:if="${#fields.hasErrors('fechaFinGarantia')}"
+                              th:errors="*{fechaFinGarantia}">Error</span>
+                    </div>
+
+                    <div class="campo">
+                        <label for="estado-inicial">Estado inicial</label>
+                        <input id="estado-inicial" class="input" value="Disponible" disabled>
+                        <span class="ayuda">Todo equipo nuevo entra Disponible.</span>
+                    </div>
+
+                    <div class="acciones campo-ancho">
+                        <a class="boton boton-secundario" th:href="@{/equipos}">Cancelar</a>
+                        <button type="submit" class="boton">Guardar y generar QR</button>
+                    </div>
+                </form>
+
+                <aside class="card card-cuerpo">
+                    <h2>Qué pasa al guardar</h2>
+                    <ol class="pasos">
+                        <li>El sistema revisa los campos obligatorios y que la serie no exista.</li>
+                        <li>Genera el código de activo (EQ-000000) y un QR único.</li>
+                        <li>Guarda el equipo como Disponible y deja el primer registro en su historial.</li>
+                    </ol>
+                </aside>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

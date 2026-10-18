@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Auditoría')}"></head>
+<body>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: menu('auditoria')}"></aside>
+
+    <div>
+        <header th:replace="~{fragments/layout :: barraMovil}"></header>
+
+        <main class="contenido">
+            <div class="encabezado-titulo">
+                <h1>Auditoría</h1>
+                <p>Solo lectura · estos registros no se pueden editar ni borrar</p>
+            </div>
+
+            <form class="card card-cuerpo filtros" th:action="@{/auditoria}" method="get">
+                <select name="usuario" class="select" aria-label="Usuario">
+                    <option value="">Todos los usuarios</option>
+                    <option th:each="u : ${usuarios}" th:value="${u.idUsuario}"
+                            th:text="${u.nombres} + ' ' + ${u.apellidos}"
+                            th:selected="${u.idUsuario == filtro.usuario}">Usuario</option>
+                </select>
+                <select name="tabla" class="select" aria-label="Tabla">
+                    <option value="">Todas las tablas</option>
+                    <option th:each="t : ${tablas}" th:value="${t}" th:text="${t}"
+                            th:selected="${t == filtro.tabla}">equipos</option>
+                </select>
+                <select name="accion" class="select" aria-label="Acción">
+                    <option value="">Todas las acciones</option>
+                    <option th:each="a : ${acciones}" th:value="${a}" th:text="${a}"
+                            th:selected="${a == filtro.accion}">INSERT</option>
+                </select>
+                <label for="desde" class="medio texto-chico">Desde</label>
+                <input id="desde" name="desde" type="date" class="input" th:value="${filtro.desde}">
+                <label for="hasta" class="medio texto-chico">Hasta</label>
+                <input id="hasta" name="hasta" type="date" class="input" th:value="${filtro.hasta}">
+                <button type="submit" class="boton">Filtrar</button>
+            </form>
+
+            <div class="aviso aviso-error" th:if="${error}" th:text="${error}" role="alert">Error</div>
+
+            <div class="auditoria" th:if="${resultado}">
+                <section class="card">
+                    <div class="tabla-contenedor">
+                        <table class="tabla">
+                            <thead>
+                            <tr>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Usuario</th>
+                                <th scope="col">Acción</th>
+                                <th scope="col">Tabla</th>
+                                <th scope="col">ID</th>
+                                <th scope="col">IP</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <!-- Cada fila abre su detalle sin perder los filtros -->
+                            <tr th:each="r : ${resultado.datos}"
+                                th:classappend="${detalle != null and detalle.registro.idAuditoria == r.idAuditoria} ? 'fila-activa'">
+                                <td class="texto-chico">
+                                    <a th:href="${filtro.url(resultado.pagina, r.idAuditoria)}"
+                                       th:text="${@fmt.fechaHora(r.fecha)}">01/09/2026 09:00</a>
+                                </td>
+                                <td th:text="${r.usuario} ?: 'Sistema'">Usuario</td>
+                                <td class="mono texto-chico" th:text="${r.accion}">UPDATE</td>
+                                <td class="mono texto-chico" th:text="${r.tabla} ?: '—'">equipos</td>
+                                <td class="mono texto-chico" th:text="${r.idRegistro} ?: '—'">1</td>
+                                <td class="mono texto-chico" th:text="${r.ip} ?: '—'">192.168.1.20</td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(resultado.datos)}">
+                                <td colspan="6" class="vacio">No hay registros con esos filtros.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="paginacion" th:if="${hayAnterior or haySiguiente}">
+                        <a class="boton boton-secundario" th:if="${hayAnterior}"
+                           th:href="${filtro.url(resultado.pagina - 1, null)}">Anterior</a>
+                        <span class="suave" th:text="'Página ' + ${resultado.pagina} + ' · ' + ${resultado.total} + ' registros'">
+                            Página 1</span>
+                        <a class="boton boton-secundario" th:if="${haySiguiente}"
+                           th:href="${filtro.url(resultado.pagina + 1, null)}">Siguiente</a>
+                    </div>
+                </section>
+
+                <section class="card card-cuerpo detalle-auditoria">
+                    <h2>Detalle del cambio</h2>
+                    <p class="suave texto-chico" th:unless="${detalle}">Elige un registro de la tabla para ver qué
+                        cambió.</p>
+                    <th:block th:if="${detalle}">
+                        <p class="medio texto-chico">
+                            <span th:text="${detalle.registro.usuario} ?: 'Sistema'">Usuario</span> ·
+                            <span class="mono" th:text="${detalle.registro.accion}">UPDATE</span>
+                            <th:block th:if="${detalle.registro.tabla}"> en
+                                <span class="mono" th:text="${detalle.registro.tabla}">tabla</span></th:block>
+                            · <span th:text="${@fmt.fechaHora(detalle.registro.fecha)}">fecha</span>
+                        </p>
+                        <p class="suave texto-chico" th:if="${#lists.isEmpty(detalle.cambios)}">
+                            Este registro no guarda datos (inicio o cierre de sesión).</p>
+                        <div class="tabla-contenedor" th:unless="${#lists.isEmpty(detalle.cambios)}">
+                            <table class="tabla tabla-compacta">
+                                <thead>
+                                <tr>
+                                    <th scope="col">Campo</th>
+                                    <th scope="col">Antes</th>
+                                    <th scope="col">Después</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="c : ${detalle.cambios}" th:classappend="${c.cambio} ? 'cambiado'">
+                                    <td class="mono" th:text="${c.campo}">campo</td>
+                                    <td class="mono" th:text="${c.antes} ?: '—'">—</td>
+                                    <td class="mono" th:text="${c.despues} ?: '—'">—</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="suave texto-chico">El hash de la contraseña nunca se guarda en la auditoría.</p>
+                    </th:block>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

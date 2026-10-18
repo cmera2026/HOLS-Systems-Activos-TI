@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Nueva asignación')}"></head>
+<body>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: menu('asignaciones')}"></aside>
+
+    <div>
+        <header th:replace="~{fragments/layout :: barraMovil}"></header>
+
+        <main class="contenido">
+            <nav class="migas" aria-label="Ruta">
+                <a th:href="@{/asignaciones}">Asignaciones</a>
+                <th:block th:if="${equipo}"> / <a th:href="@{/equipos/{id}(id=${equipo.idEquipo})}"
+                                                  th:text="${equipo.codigoActivo}">EQ</a></th:block>
+                / Nueva asignación
+            </nav>
+            <h1>Nueva asignación</h1>
+
+            <div class="formulario-con-ayuda">
+                <div class="columna">
+                    <!-- Equipo elegido desde su ficha -->
+                    <section class="card card-cuerpo equipo-elegido" th:if="${equipo}">
+                        <div>
+                            <strong th:text="${equipo.marca} + ' ' + ${equipo.modelo}">HP ProBook 450 G10</strong>
+                            <p class="medio texto-chico">
+                                <span class="mono" th:text="${equipo.codigoActivo}">EQ-000002</span>
+                                <th:block th:if="${equipo.numeroSerie}">· Serie
+                                    <span class="mono" th:text="${equipo.numeroSerie}">HP450-0002</span></th:block>
+                                <th:block th:if="${equipo.especificaciones}"
+                                          th:text="' · ' + ${equipo.especificaciones}"></th:block>
+                            </p>
+                        </div>
+                        <span th:class="${@fmt.claseEstado(equipo.estado)}" th:text="${@fmt.estado(equipo.estado)}">
+                            Disponible</span>
+                    </section>
+
+                    <form class="card card-cuerpo formulario" th:action="@{/asignaciones}" th:object="${asignacion}"
+                          method="post" novalidate>
+                        <div class="aviso aviso-error" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                            <span th:each="err : ${#fields.globalErrors()}" th:text="${err}">Error</span>
+                        </div>
+
+                        <!-- Si se llegó desde la ficha el equipo ya viene elegido -->
+                        <input type="hidden" th:if="${equipo}" th:field="*{idEquipo}">
+                        <div class="campo campo-ancho" th:unless="${equipo}">
+                            <label for="idEquipo">Equipo disponible *</label>
+                            <select th:field="*{idEquipo}" class="select" th:errorclass="con-error">
+                                <option value="">Elige un equipo</option>
+                                <option th:each="e : ${disponibles}" th:value="${e.idEquipo}"
+                                        th:text="${e.codigoActivo} + ' · ' + ${e.marca} + ' ' + ${e.modelo} + (${e.numeroSerie} != null ? ' · ' + ${e.numeroSerie} : '')">
+                                    EQ-000002 · HP ProBook</option>
+                            </select>
+                            <span class="error-campo" th:if="${#fields.hasErrors('idEquipo')}"
+                                  th:errors="*{idEquipo}">Error</span>
+                        </div>
+
+                        <div class="campo">
+                            <label for="idCliente">Cliente destino *</label>
+                            <select th:field="*{idCliente}" class="select" data-filtra-colaboradores
+                                    th:errorclass="con-error">
+                                <option value="">Elige un cliente</option>
+                                <option th:each="c : ${clientes}" th:value="${c.idCliente}"
+                                        th:text="${c.razonSocial}">Cliente</option>
+                            </select>
+                            <span class="error-campo" th:if="${#fields.hasErrors('idCliente')}"
+                                  th:errors="*{idCliente}">Error</span>
+                        </div>
+
+                        <div class="campo">
+                            <label for="idColaborador">Colaborador que recibe</label>
+                            <select th:field="*{idColaborador}" class="select">
+                                <option value="">Sin colaborador (uso común)</option>
+                                <option th:each="c : ${colaboradores}" th:value="${c.idColaborador}"
+                                        th:attr="data-cliente=${c.idCliente}"
+                                        th:text="${c.nombres} + ' ' + ${c.apellidos} + (${c.cargo} != null ? ' · ' + ${c.cargo} : '')">
+                                    Colaborador</option>
+                            </select>
+                            <span class="ayuda">Solo aparecen colaboradores del cliente elegido.</span>
+                        </div>
+
+                        <div class="campo">
+                            <label for="idTecnico">Técnico responsable *</label>
+                            <select th:field="*{idTecnico}" class="select" th:errorclass="con-error">
+                                <option value="">Elige un técnico</option>
+                                <option th:each="t : ${tecnicos}" th:value="${t.idUsuario}"
+                                        th:text="${t.nombres} + ' ' + ${t.apellidos}">Técnico</option>
+                            </select>
+                            <span class="error-campo" th:if="${#fields.hasErrors('idTecnico')}"
+                                  th:errors="*{idTecnico}">Error</span>
+                        </div>
+
+                        <div class="campo">
+                            <label for="fechaAsignacion">Fecha y hora de entrega *</label>
+                            <input th:field="*{fechaAsignacion}" type="datetime-local" class="input"
+                                   th:errorclass="con-error">
+                            <span class="error-campo" th:if="${#fields.hasErrors('fechaAsignacion')}"
+                                  th:errors="*{fechaAsignacion}">Error</span>
+                        </div>
+
+                        <div class="campo campo-ancho">
+                            <label for="ubicacion">Ubicación</label>
+                            <input th:field="*{ubicacion}" class="input" maxlength="150"
+                                   placeholder="Ej. Almacén Callao · oficina de logística">
+                            <span class="error-campo" th:if="${#fields.hasErrors('ubicacion')}"
+                                  th:errors="*{ubicacion}">Error</span>
+                        </div>
+
+                        <div class="campo campo-ancho">
+                            <label for="observaciones">Observaciones</label>
+                            <textarea th:field="*{observaciones}" class="input area" rows="3" maxlength="2000"></textarea>
+                        </div>
+
+                        <div class="acciones campo-ancho">
+                            <a class="boton boton-secundario"
+                               th:href="${equipo} ? @{/equipos/{id}(id=${equipo.idEquipo})} : @{/asignaciones}">Cancelar</a>
+                            <button type="submit" class="boton">Registrar y generar acta</button>
+                        </div>
+                    </form>
+                </div>
+
+                <aside class="card card-cuerpo">
+                    <h2>El sistema revisa antes de guardar</h2>
+                    <ul class="revisiones">
+                        <li><strong>El equipo está Disponible</strong><span>No se asigna un equipo ya asignado.</span></li>
+                        <li><strong>El cliente es de tu empresa</strong><span>No se mezclan datos entre empresas.</span></li>
+                        <li><strong>El colaborador trabaja en ese cliente</strong><span>Lo valida también la base de datos.</span></li>
+                        <li><strong>El técnico es de tu empresa</strong><span>Solo técnicos activos.</span></li>
+                    </ul>
+                    <p class="medio texto-chico">Al guardar, el equipo pasa a <strong>Asignado</strong>, se escribe el
+                        movimiento en el historial, queda la auditoría y se genera el acta en PDF.</p>
+                </aside>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

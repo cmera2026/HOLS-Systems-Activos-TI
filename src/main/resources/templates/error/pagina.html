@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${titulo})}"></head>
+<body>
+
+<main class="pagina-error">
+    <section class="card">
+        <span class="codigo" th:text="'Error ' + ${status}">Error 404</span>
+        <h1 th:text="${titulo}">No encontrado</h1>
+        <p class="medio" th:text="${mensaje}">El recurso no existe.</p>
+        <a class="boton" th:href="@{/}">Volver al panel</a>
+    </section>
+</main>
+
+</body>
+</html>

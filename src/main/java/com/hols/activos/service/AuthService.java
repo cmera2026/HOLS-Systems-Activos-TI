@@ -1,0 +1,125 @@
+package com.hols.activos.service;
+
+import com.hols.activos.config.JwtService;
+import com.hols.activos.config.UsuarioActual;
+import com.hols.activos.constant.CodigoError;
+import com.hols.activos.dao.AuditoriaDAO;
+import com.hols.activos.dao.EmpresaSoporteDAO;
+import com.hols.activos.dao.SesionBdDAO;
+import com.hols.activos.dao.UsuarioDAO;
+import com.hols.activos.exception.CredencialesInvalidasException;
+import com.hols.activos.model.EmpresaSoporte;
+import com.hols.activos.model.Usuario;
+import com.hols.activos.model.dto.AuthDTO.Empresa;
+import com.hols.activos.model.dto.AuthDTO.Login;
+import com.hols.activos.model.dto.AuthDTO.Sesion;
+import com.hols.activos.model.dto.AuthDTO.UsuarioSesion;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+
+/**
+ * Login, renovación del token y logout (CU-15).
+ */
+@Service
+@Transactional
+public class AuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
+
+    // Mismo mensaje si falla el correo o la contraseña: no se revela qué correos existen
+    static final String MENSAJE_CREDENCIALES = "Correo o contraseña incorrectos.";
+    static final String MENSAJE_INACTIVO = "Usuario inactivo. Comuníquese con el administrador.";
+
+    private final UsuarioDAO usuarioDAO;
+    private final EmpresaSoporteDAO empresaDAO;
+    private final AuditoriaDAO auditoriaDAO;
+    private final SesionBdDAO sesionBd;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+    private final ContextoOperacion contexto;
+
+    // Hash de relleno: con un correo inexistente bcrypt igual trabaja y la
+    // respuesta tarda lo mismo, así no se puede adivinar qué correos existen
+    private final String hashDeRelleno;
+
+    public AuthService(UsuarioDAO usuarioDAO, EmpresaSoporteDAO empresaDAO, AuditoriaDAO auditoriaDAO,
+                       SesionBdDAO sesionBd, PasswordEncoder passwordEncoder, JwtService jwtService,
+                       ContextoOperacion contexto) {
+        this.usuarioDAO = usuarioDAO;
+        this.empresaDAO = empresaDAO;
+        this.auditoriaDAO = auditoriaDAO;
+        this.sesionBd = sesionBd;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+        this.contexto = contexto;
+        this.hashDeRelleno = passwordEncoder.encode("relleno-para-tiempo-constante");
+    }
+
+    public Sesion login(Login credenciales, String ip) {
+        Usuario usuario = usuarioDAO.buscarParaLogin(credenciales.email().trim()).orElse(null);
+        String hash = usuario == null ? hashDeRelleno : usuario.getPasswordHash();
+        boolean claveCorrecta = passwordEncoder.matches(credenciales.password(), hash);
+
+        if (usuario == null || !claveCorrecta) {
+            log.warn("Login fallido para {} desde {}", credenciales.email(), ip);
+            throw new CredencialesInvalidasException(CodigoError.CREDENCIALES_INVALIDAS, MENSAJE_CREDENCIALES);
+        }
+        if (!usuario.isActivo()) {
+            log.warn("Login de usuario inactivo {} desde {}", usuario.getIdUsuario(), ip);
+            throw new CredencialesInvalidasException(CodigoError.USUARIO_INACTIVO, MENSAJE_INACTIVO);
+        }
+
+        sesionBd.identificar(usuario.getIdUsuario(), usuario.getIdEmpresaSoporte(), ip);
+        usuario.setUltimoAcceso(OffsetDateTime.now());
+        auditoriaDAO.registrarAcceso(usuario.getIdEmpresaSoporte(), usuario.getIdUsuario(), "LOGIN", ip);
+
+        log.info("Login correcto del usuario {} desde {}", usuario.getIdUsuario(), ip);
+        return sesionDe(usuario);
+    }
+
+    /** GET /auth/yo: devuelve los datos frescos y un token nuevo (renovación de sesión). */
+    @Transactional(readOnly = true)
+    public Sesion renovar() {
+        UsuarioActual actual = contexto.usuario();
+        Usuario usuario = usuarioDAO.buscarConPermisos(actual.idUsuario())
+                .filter(Usuario::isActivo)
+                .orElseThrow(() -> new CredencialesInvalidasException(CodigoError.USUARIO_INACTIVO, MENSAJE_INACTIVO));
+        return sesionDe(usuario);
+    }
+
+    /**
+     * Login y logout de las páginas web. La contraseña ya la validó Spring
+     * Security; aquí solo queda el registro en auditoría y el último acceso.
+     */
+    public void registrarAccesoWeb(Integer idUsuario, Integer idEmpresaSoporte, String accion, String ip) {
+        sesionBd.identificar(idUsuario, idEmpresaSoporte, ip);
+        if ("LOGIN".equals(accion)) {
+            usuarioDAO.findById(idUsuario).ifPresent(u -> u.setUltimoAcceso(OffsetDateTime.now()));
+        }
+        auditoriaDAO.registrarAcceso(idEmpresaSoporte, idUsuario, accion, ip);
+        log.info("{} web del usuario {} desde {}", accion, idUsuario, ip);
+    }
+
+    public void logout() {
+        UsuarioActual actual = contexto.paraEscritura();
+        auditoriaDAO.registrarAcceso(actual.idEmpresaSoporte(), actual.idUsuario(), "LOGOUT", actual.ip());
+        log.info("Logout del usuario {}", actual.idUsuario());
+    }
+
+    private Sesion sesionDe(Usuario usuario) {
+        List<String> permisos = usuario.getRol().codigosDePermisos().stream().sorted().toList();
+        String rol = usuario.getRol().getCodigo();
+        String token = jwtService.generar(usuario.getIdUsuario(), usuario.getIdEmpresaSoporte(), rol, permisos);
+
+        EmpresaSoporte empresa = empresaDAO.findById(usuario.getIdEmpresaSoporte()).orElseThrow();
+        UsuarioSesion datos = new UsuarioSesion(usuario.getIdUsuario(), usuario.getNombres(), usuario.getApellidos(),
+                usuario.getEmail(), rol, new Empresa(empresa.getIdEmpresaSoporte(), empresa.getRazonSocial()), permisos);
+        return new Sesion(token, jwtService.getExpiraMin(), datos);
+    }
+}

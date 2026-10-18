@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<!-- Página que muestra Spring Boot para errores fuera de los controllers (ej. una ruta que no existe) -->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Error')}"></head>
+<body>
+
+<main class="pagina-error">
+    <section class="card">
+        <span class="codigo" th:text="'Error ' + ${status}">Error 404</span>
+        <h1 th:text="${status == 404} ? 'Página no encontrada' : 'Ocurrió un error'">Página no encontrada</h1>
+        <p class="medio" th:text="${status == 404} ? 'La dirección que abriste no existe.' : 'Intenta de nuevo en unos minutos.'">
+            La dirección que abriste no existe.</p>
+        <a class="boton" th:href="@{/}">Volver al panel</a>
+    </section>
+</main>
+
+</body>
+</html>

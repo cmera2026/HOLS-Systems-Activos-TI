@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${idUsuario} ? 'Editar usuario' : 'Nuevo usuario')}"></head>
+<body>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: menu('usuarios')}"></aside>
+
+    <div>
+        <header th:replace="~{fragments/layout :: barraMovil}"></header>
+
+        <main class="contenido contenido-angosto">
+            <nav class="migas" aria-label="Ruta">
+                <a th:href="@{/usuarios}">Usuarios y roles</a> /
+                <span th:text="${idUsuario} ? 'Editar usuario' : 'Nuevo usuario'">Nuevo usuario</span>
+            </nav>
+            <h1 th:text="${idUsuario} ? 'Editar usuario' : 'Nuevo usuario'">Nuevo usuario</h1>
+
+            <form class="card card-cuerpo formulario" th:object="${usuario}" method="post" novalidate
+                  th:action="${idUsuario} ? @{/usuarios/{id}(id=${idUsuario})} : @{/usuarios}">
+                <div class="aviso aviso-error" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                    <span th:each="err : ${#fields.globalErrors()}" th:text="${err}">Error</span>
+                </div>
+
+                <div class="campo">
+                    <label for="nombres">Nombres *</label>
+                    <input th:field="*{nombres}" class="input" maxlength="80" th:errorclass="con-error">
+                    <span class="error-campo" th:if="${#fields.hasErrors('nombres')}" th:errors="*{nombres}">Error</span>
+                </div>
+                <div class="campo">
+                    <label for="apellidos">Apellidos *</label>
+                    <input th:field="*{apellidos}" class="input" maxlength="80" th:errorclass="con-error">
+                    <span class="error-campo" th:if="${#fields.hasErrors('apellidos')}" th:errors="*{apellidos}">Error</span>
+                </div>
+                <div class="campo campo-ancho">
+                    <label for="email">Correo *</label>
+                    <input th:field="*{email}" type="email" class="input" maxlength="150" th:errorclass="con-error">
+                    <span class="error-campo" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Error</span>
+                </div>
+                <div class="campo">
+                    <label for="rol">Rol *</label>
+                    <select th:field="*{rol}" class="select" th:errorclass="con-error">
+                        <option value="">Elige un rol</option>
+                        <option th:each="r : ${roles}" th:value="${r.codigo}" th:text="${r.nombre}">Rol</option>
+                    </select>
+                    <span class="error-campo" th:if="${#fields.hasErrors('rol')}" th:errors="*{rol}">Error</span>
+                </div>
+                <div class="campo">
+                    <label for="password" th:text="${idUsuario} ? 'Nueva contraseña' : 'Contraseña *'">Contraseña</label>
+                    <!-- th:value vacío: la contraseña nunca se devuelve al navegador -->
+                    <input id="password" name="password" type="password" class="input" maxlength="72"
+                           autocomplete="new-password" value="" th:errorclass="con-error">
+                    <span class="ayuda" th:text="${idUsuario} ? 'Déjala vacía para no cambiarla. Mínimo 8 caracteres.' : 'Mínimo 8 caracteres.'">
+                        Mínimo 8 caracteres.</span>
+                    <span class="error-campo" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Error</span>
+                </div>
+                <div class="campo campo-ancho" th:if="${idUsuario}">
+                    <label class="check"><input type="checkbox" th:field="*{activo}"> Usuario activo</label>
+                    <span class="ayuda">Un usuario inactivo no puede iniciar sesión. Los usuarios no se borran.</span>
+                </div>
+
+                <div class="acciones campo-ancho">
+                    <a class="boton boton-secundario" th:href="@{/usuarios}">Cancelar</a>
+                    <button type="submit" class="boton" th:text="${idUsuario} ? 'Guardar cambios' : 'Crear usuario'">
+                        Crear usuario</button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

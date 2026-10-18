@@ -1,0 +1,169 @@
+package com.hols.activos.config;
+
+import com.google.common.base.Splitter;
+import com.hols.activos.constant.ApiRutas;
+import com.hols.activos.constant.CodigoError;
+import com.hols.activos.model.dto.ErrorRespuesta;
+import com.hols.activos.service.AuthService;
+import com.hols.activos.util.IpCliente;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.io.IOException;
+import java.util.List;
+
+/**
+ * API stateless con JWT. Los permisos finos van con @PreAuthorize en cada
+ * controller; aquí solo se decide qué rutas son públicas.
+ */
+@Configuration
+@EnableMethodSecurity
+public class SecurityConfig {
+
+    private static final int COSTO_BCRYPT = 10;
+
+    // Scripts solo desde el propio servidor (nada en línea): es lo que frena un XSS.
+    // Los estilos en línea se permiten por las barras de ancho variable del panel.
+    private static final String CSP = "default-src 'self'; script-src 'self'; "
+            + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+            + "img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; form-action 'self'";
+
+    /** API REST (/api/**): JWT en la cabecera, sin sesión. La usa la app móvil o un frontend aparte. */
+    @Bean
+    @Order(1)
+    SecurityFilterChain filtrosApi(HttpSecurity http, JsonMapper json) throws Exception {
+        http
+                .securityMatcher(ApiRutas.BASE + "/**")
+                // Sin cookies de sesión no hay CSRF que proteger: el token va en la cabecera
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(cors -> {
+                })
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, ApiRutas.AUTH + "/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, ApiRutas.SALUD).permitAll()
+                        .requestMatchers("/error").permitAll()
+                        .anyRequest().authenticated())
+                .oauth2ResourceServer(rs -> rs
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorDePermisos()))
+                        .authenticationEntryPoint((req, res, ex) ->
+                                escribir(res, json, HttpServletResponse.SC_UNAUTHORIZED, CodigoError.NO_AUTENTICADO,
+                                        "Sesión no válida o vencida. Vuelva a iniciar sesión.")))
+                .exceptionHandling(ex -> ex
+                        .accessDeniedHandler((req, res, e) ->
+                                escribir(res, json, HttpServletResponse.SC_FORBIDDEN, CodigoError.SIN_PERMISO,
+                                        "No tiene permiso para esta operación.")));
+        return http.build();
+    }
+
+    /**
+     * Páginas Thymeleaf: formulario de login, sesión (30 min, ver application.properties)
+     * y CSRF activo, que Thymeleaf agrega solo en los formularios con th:action.
+     */
+    @Bean
+    @Order(2)
+    SecurityFilterChain filtrosWeb(HttpSecurity http, ObjectProvider<AuthService> authService) throws Exception {
+        http
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/login", "/css/**", "/js/**", "/img/**", "/favicon.svg", "/error").permitAll()
+                        .anyRequest().authenticated())
+                .formLogin(form -> form
+                        .loginPage("/login")
+                        .usernameParameter("email")
+                        .passwordParameter("password")
+                        .successHandler(alEntrar(authService))
+                        .failureHandler((req, res, ex) -> res.sendRedirect(req.getContextPath()
+                                + (ex instanceof DisabledException ? "/login?inactivo" : "/login?error")))
+                        .permitAll())
+                .logout(salida -> salida
+                        .logoutUrl("/logout")
+                        .addLogoutHandler((req, res, auth) -> {
+                            if (auth != null && auth.getPrincipal() instanceof UsuarioWeb u) {
+                                authService.getObject().registrarAccesoWeb(u.idUsuario(), u.idEmpresaSoporte(),
+                                        "LOGOUT", IpCliente.de(req));
+                            }
+                        })
+                        .logoutSuccessUrl("/login?salir"))
+                .headers(h -> h.contentSecurityPolicy(csp -> csp.policyDirectives(CSP)));
+        return http.build();
+    }
+
+    private static AuthenticationSuccessHandler alEntrar(ObjectProvider<AuthService> authService) {
+        SavedRequestAwareAuthenticationSuccessHandler destino = new SavedRequestAwareAuthenticationSuccessHandler();
+        destino.setDefaultTargetUrl("/");
+        return (req, res, auth) -> {
+            if (auth.getPrincipal() instanceof UsuarioWeb u) {
+                authService.getObject().registrarAccesoWeb(u.idUsuario(), u.idEmpresaSoporte(), "LOGIN",
+                        IpCliente.de(req));
+            }
+            destino.onAuthenticationSuccess(req, res, auth);
+        };
+    }
+
+    @Bean
+    JwtDecoder jwtDecoder(JwtService jwtService) {
+        return jwtService.decoder();
+    }
+
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder(COSTO_BCRYPT);
+    }
+
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(@Value("${app.cors.origenes}") String origenes) {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(Splitter.on(',').trimResults().omitEmptyStrings().splitToList(origenes));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setExposedHeaders(List.of("Content-Disposition"));
+        config.setMaxAge(3600L);
+
+        UrlBasedCorsConfigurationSource fuente = new UrlBasedCorsConfigurationSource();
+        fuente.registerCorsConfiguration(ApiRutas.BASE + "/**", config);
+        return fuente;
+    }
+
+    /** Los permisos del token se usan tal cual como authorities (sin prefijo SCOPE_). */
+    private static JwtAuthenticationConverter convertidorDePermisos() {
+        JwtGrantedAuthoritiesConverter permisos = new JwtGrantedAuthoritiesConverter();
+        permisos.setAuthoritiesClaimName(JwtService.CLAIM_PERMISOS);
+        permisos.setAuthorityPrefix("");
+
+        JwtAuthenticationConverter convertidor = new JwtAuthenticationConverter();
+        convertidor.setJwtGrantedAuthoritiesConverter(permisos);
+        return convertidor;
+    }
+
+    private static void escribir(HttpServletResponse res, JsonMapper json, int status,
+                                 String codigo, String mensaje) throws IOException {
+        res.setStatus(status);
+        res.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        res.setCharacterEncoding("UTF-8");
+        json.writeValue(res.getOutputStream(), ErrorRespuesta.de(codigo, mensaje));
+    }
+}

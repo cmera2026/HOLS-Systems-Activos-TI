@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!--
+  Piezas comunes de todas las páginas (Vista). Cada pantalla las incluye con
+  th:replace, así el menú y los estilos se cambian en un solo lugar.
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:fragment="head(titulo)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' · HOLS Activos'">HOLS Activos</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Sora:wght@600;700&display=swap">
+    <link rel="stylesheet" th:href="@{/css/hols.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+
+<body>
+
+<!-- Logo: el mismo SVG del prototipo -->
+<svg th:fragment="logo(tamano)" th:attr="width=${tamano},height=${tamano}" viewBox="0 0 36 36" fill="none"
+     aria-hidden="true">
+    <rect x="2" y="2" width="32" height="32" rx="8" stroke="#F3F5F4" stroke-width="2"></rect>
+    <rect x="9" y="9" width="7" height="7" fill="#F3F5F4"></rect>
+    <rect x="20" y="9" width="7" height="7" fill="#F3F5F4"></rect>
+    <rect x="9" y="20" width="7" height="7" fill="#F3F5F4"></rect>
+    <rect x="21" y="21" width="3" height="3" fill="#F2B544"></rect>
+    <rect x="25" y="25" width="3" height="3" fill="#F2B544"></rect>
+</svg>
+
+<!-- Barra superior que solo aparece en celulares -->
+<header th:fragment="barraMovil" class="barra-movil">
+    <button type="button" data-abrir-menu aria-expanded="false" aria-label="Abrir menú">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+    </button>
+    <span class="marca-nombre">HOLS Activos</span>
+</header>
+
+<!--
+  Menú lateral. "activo" marca la opción de la página actual.
+  Cada opción aparece solo si el rol tiene el permiso (sec:authorize); la
+  seguridad real igual está en los controllers con @PreAuthorize.
+-->
+<aside th:fragment="menu(activo)" class="menu">
+    <a class="marca" th:href="@{/}">
+        <svg th:replace="~{fragments/layout :: logo(30)}"></svg>
+        <span class="marca-nombre">HOLS Activos</span>
+    </a>
+
+    <div class="empresa-actual">
+        <small>Empresa</small>
+        <strong sec:authentication="principal.empresa">Empresa</strong>
+    </div>
+
+    <nav class="nav" aria-label="Menú principal">
+        <a th:href="@{/}" th:attr="aria-current=${activo == 'panel'} ? 'page' : null">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"></path></svg>
+            <span>Panel</span>
+        </a>
+        <a sec:authorize="hasAuthority('EQUIPO_VER')" th:href="@{/equipos}"
+           th:attr="aria-current=${activo == 'equipos'} ? 'page' : null">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 5h18v11H3zM8 20h8M12 16v4"></path></svg>
+            <span>Equipos</span>
+        </a>
+        <a sec:authorize="hasAuthority('HISTORIAL_VER')" th:href="@{/asignaciones}"
+           th:attr="aria-current=${activo == 'asignaciones'} ? 'page' : null">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 12h12M12 6l6 6-6 6M4 5v14"></path></svg>
+            <span>Asignaciones</span>
+        </a>
+        <a sec:authorize="hasAuthority('EQUIPO_VER')" th:href="@{/escanear}"
+           th:attr="aria-current=${activo == 'escanear'} ? 'page' : null">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"></path></svg>
+            <span>Escanear QR</span>
+        </a>
+        <a sec:authorize="hasAuthority('REPORTE_VER')" th:href="@{/reportes}"
+           th:attr="aria-current=${activo == 'reportes'} ? 'page' : null">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
+            <span>Reportes</span>
+        </a>
+        <a sec:authorize="hasAuthority('USUARIO_GESTIONAR')" th:href="@{/usuarios}"
+           th:attr="aria-current=${activo == 'usuarios'} ? 'page' : null">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11l2 2 4-4"></path></svg>
+            <span>Usuarios y roles</span>
+        </a>
+        <a sec:authorize="hasAuthority('AUDITORIA_VER')" th:href="@{/auditoria}"
+           th:attr="aria-current=${activo == 'auditoria'} ? 'page' : null">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"></path></svg>
+            <span>Auditoría</span>
+        </a>
+    </nav>
+
+    <div class="perfil">
+        <div class="avatar" sec:authentication="principal.iniciales">SM</div>
+        <div class="perfil-datos">
+            <strong sec:authentication="principal.nombreCompleto">Usuario</strong>
+            <small sec:authentication="principal.rolNombre">Rol</small>
+        </div>
+        <!-- POST con token CSRF (th:action lo agrega solo) -->
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="boton-salir" aria-label="Cerrar sesión" title="Cerrar sesión">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"></path></svg>
+            </button>
+        </form>
+    </div>
+</aside>
+
+<!-- Notificaciones: los controllers dejan "exito" o "error" como flash attribute -->
+<div th:fragment="toasts" class="toasts" aria-live="polite">
+    <div class="toast toast-exito" th:if="${exito}" th:text="${exito}">Operación realizada</div>
+    <div class="toast toast-error" th:if="${error}" th:text="${error}">Ocurrió un error</div>
+</div>
+
+</body>
+</html>

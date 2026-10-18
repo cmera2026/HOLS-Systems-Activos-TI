@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Usuarios y roles')}"></head>
+<body>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: menu('usuarios')}"></aside>
+
+    <div>
+        <header th:replace="~{fragments/layout :: barraMovil}"></header>
+
+        <main class="contenido">
+            <div class="encabezado">
+                <div class="encabezado-titulo">
+                    <h1>Usuarios y roles</h1>
+                    <p>Solo el Administrador ve esta sección · las contraseñas se guardan cifradas (bcrypt)</p>
+                </div>
+                <a class="boton" th:href="@{/usuarios/nuevo}">+ Nuevo usuario</a>
+            </div>
+
+            <section class="card">
+                <div class="tabla-contenedor">
+                    <table class="tabla">
+                        <thead>
+                        <tr>
+                            <th scope="col">Nombre</th>
+                            <th scope="col">Correo</th>
+                            <th scope="col">Rol</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Último acceso</th>
+                            <th scope="col"><span class="oculto-visual">Acciones</span></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="u : ${usuarios}">
+                            <td th:text="${u.nombres} + ' ' + ${u.apellidos}">Nombre</td>
+                            <td class="mono texto-chico" th:text="${u.email}">correo</td>
+                            <td><span class="pill" th:text="${u.rolNombre}">Rol</span></td>
+                            <td>
+                                <span th:if="${u.activo}" class="pill pill-disponible">Activo</span>
+                                <span th:unless="${u.activo}" class="pill pill-descartado">Inactivo</span>
+                            </td>
+                            <td class="suave texto-chico" th:text="${@fmt.fechaHora(u.ultimoAcceso)}">—</td>
+                            <td class="acciones-fila">
+                                <a th:href="@{/usuarios/{id}/editar(id=${u.idUsuario})}">Editar</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Matriz rol_permiso (N:M). Editable solo con PERMISO_GESTIONAR -->
+            <section class="card" id="permisos">
+                <form th:action="@{/usuarios/permisos}" method="post">
+                    <div class="card-cuerpo">
+                        <div class="fila-simple">
+                            <div>
+                                <h2>Permisos por rol</h2>
+                                <p class="suave texto-chico">Tabla rol_permiso · se aplica a todos los usuarios del rol
+                                    cuando vuelven a iniciar sesión</p>
+                            </div>
+                            <button sec:authorize="hasAuthority('PERMISO_GESTIONAR')" type="submit" class="boton">
+                                Guardar permisos</button>
+                        </div>
+                    </div>
+                    <div class="tabla-contenedor">
+                        <table class="tabla matriz">
+                            <thead>
+                            <tr>
+                                <th scope="col">Permiso</th>
+                                <th scope="col" th:each="r : ${matriz.roles}" th:text="${r.nombre}">Rol</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p : ${matriz.permisos}">
+                                <td>
+                                    <span th:text="${p.descripcion}">Permiso</span>
+                                    <div class="mono suave texto-chico" th:text="${p.codigo}">CODIGO</div>
+                                </td>
+                                <td th:each="r : ${matriz.roles}" class="centro">
+                                    <input type="checkbox" name="permiso" th:value="${r.codigo} + ':' + ${p.codigo}"
+                                           th:checked="${matriz.tiene(r.codigo, p.codigo)}"
+                                           th:attr="aria-label=${r.nombre} + ': ' + ${p.descripcion}"
+                                           sec:authorize="hasAuthority('PERMISO_GESTIONAR')">
+                                    <span sec:authorize="!hasAuthority('PERMISO_GESTIONAR')"
+                                          th:text="${matriz.tiene(r.codigo, p.codigo)} ? '✓' : '–'">✓</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

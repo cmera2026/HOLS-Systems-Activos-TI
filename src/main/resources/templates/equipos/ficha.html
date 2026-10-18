@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${equipo.codigoActivo})}"></head>
+<body>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: menu('equipos')}"></aside>
+
+    <div>
+        <header th:replace="~{fragments/layout :: barraMovil}"></header>
+
+        <main class="contenido">
+            <nav class="migas" aria-label="Ruta">
+                <a th:href="@{/equipos}">Equipos</a> / <span th:text="${equipo.codigoActivo}">EQ-000001</span>
+            </nav>
+
+            <div class="encabezado">
+                <div class="encabezado-titulo">
+                    <div class="titulo-con-estado">
+                        <h1 th:text="${equipo.marca} + ' ' + ${equipo.modelo}">Dell Latitude 5440</h1>
+                        <span th:class="${@fmt.claseEstado(equipo.estado)}" th:text="${@fmt.estado(equipo.estado)}">
+                            Asignado</span>
+                    </div>
+                    <p>
+                        <span class="mono" th:text="${equipo.codigoActivo}">EQ-000001</span>
+                        · <span th:text="${equipo.tipoEquipo}">Laptop</span>
+                        <th:block th:if="${equipo.numeroSerie}">
+                            · Serie <span class="mono" th:text="${equipo.numeroSerie}">DL5440-0001</span>
+                        </th:block>
+                    </p>
+                </div>
+                <a sec:authorize="hasAuthority('ASIG_CREAR')" th:if="${equipo.estado == 'DISPONIBLE'}"
+                   class="boton" th:href="@{/asignaciones/nueva(equipo=${equipo.idEquipo})}">Asignar</a>
+                <a sec:authorize="hasAuthority('ASIG_DEVOLVER')" th:if="${idAsignacionAbierta}" class="boton"
+                   th:href="@{/asignaciones/{id}/devolucion(id=${idAsignacionAbierta})}">Registrar devolución</a>
+                <a sec:authorize="hasAuthority('ACTA_GENERAR')" th:if="${idAsignacionAbierta}"
+                   class="boton boton-secundario" target="_blank" rel="noopener"
+                   th:href="@{/asignaciones/{id}/acta.pdf(id=${idAsignacionAbierta})}">Ver acta de entrega</a>
+                <a sec:authorize="hasAuthority('QR_GENERAR')" class="boton boton-secundario" target="_blank"
+                   rel="noopener"
+                   th:href="@{/equipos/{id}/qr.png(id=${equipo.idEquipo},tamano=600)}">Imprimir etiqueta QR</a>
+            </div>
+
+            <div class="aviso" th:if="${equipo.estado == 'ASIGNADO'}">
+                <span>El equipo tiene una asignación abierta. Para cambiar su estado o volver a asignarlo, primero se
+                    registra la devolución.</span>
+            </div>
+
+            <div class="ficha">
+                <div class="columna">
+                    <section class="card card-cuerpo qr-tarjeta">
+                        <img th:src="@{/equipos/{id}/qr.png(id=${equipo.idEquipo},tamano=200)}" width="120"
+                             height="120" alt="Código QR del equipo">
+                        <div class="qr-datos">
+                            <span class="etiqueta">Código QR</span>
+                            <span class="mono texto-chico" th:text="${equipo.codigoQr}">uuid</span>
+                            <span class="suave texto-chico" th:text="${urlQr}">url</span>
+                        </div>
+                    </section>
+
+                    <section class="card card-cuerpo">
+                        <h2>Datos del equipo</h2>
+                        <dl class="datos">
+                            <dt>Marca / modelo</dt>
+                            <dd th:text="${equipo.marca} + ' · ' + ${equipo.modelo}">Dell · Latitude 5440</dd>
+                            <dt>Categoría</dt>
+                            <dd th:text="${equipo.categoriaEquipo}">COMPUTO</dd>
+                            <dt>Especificaciones</dt>
+                            <dd th:text="${equipo.especificaciones} ?: '—'">—</dd>
+                            <dt>Propietario</dt>
+                            <dd th:text="${equipo.clientePropietario} ?: 'Stock propio'">Stock propio</dd>
+                            <dt>Fecha de compra</dt>
+                            <dd th:text="${@fmt.fecha(equipo.fechaCompra)}">—</dd>
+                            <dt>Costo</dt>
+                            <dd th:text="${equipo.costoCompra} != null ? 'S/ ' + ${#numbers.formatDecimal(equipo.costoCompra, 1, 'COMMA', 2, 'POINT')} : '—'">
+                                —</dd>
+                            <dt>Garantía</dt>
+                            <dd>
+                                <span th:text="${equipo.fechaFinGarantia} != null ? 'Hasta ' + ${@fmt.fecha(equipo.fechaFinGarantia)} : '—'">—</span>
+                                <span class="pill pill-disponible" th:if="${equipo.garantiaVigente == true}">vigente</span>
+                                <span class="pill pill-en-reparacion" th:if="${equipo.garantiaVigente == false}">vencida</span>
+                            </dd>
+                        </dl>
+                    </section>
+
+                    <section class="card card-cuerpo" th:if="${equipo.clienteAsignado}">
+                        <h2>Asignación actual</h2>
+                        <dl class="datos">
+                            <dt>Cliente</dt>
+                            <dd th:text="${equipo.clienteAsignado}">Cliente</dd>
+                            <dt>Colaborador</dt>
+                            <dd th:text="${equipo.colaboradorAsignado} ?: '—'">—</dd>
+                            <dt>Técnico</dt>
+                            <dd th:text="${equipo.tecnicoResponsable}">Técnico</dd>
+                            <dt>Ubicación</dt>
+                            <dd th:text="${equipo.ubicacion} ?: '—'">—</dd>
+                            <dt>Desde</dt>
+                            <dd th:text="${@fmt.fechaHora(equipo.fechaAsignacion)}">—</dd>
+                        </dl>
+                    </section>
+
+                    <!-- CU-10: solo si el rol puede y si el estado actual lo permite -->
+                    <section class="card card-cuerpo" sec:authorize="hasAuthority('EQUIPO_ESTADO')"
+                             th:unless="${#lists.isEmpty(estadosDestino)}">
+                        <h2>Cambiar estado</h2>
+                        <form class="formulario-compacto" th:action="@{/equipos/{id}/estado(id=${equipo.idEquipo})}"
+                              method="post">
+                            <div class="campo">
+                                <label for="nuevo-estado">Nuevo estado</label>
+                                <select id="nuevo-estado" name="estado" class="select" required>
+                                    <option th:each="e : ${estadosDestino}" th:value="${e}"
+                                            th:text="${@fmt.estado(e)}">Disponible</option>
+                                </select>
+                            </div>
+                            <div class="campo">
+                                <label for="observacion">Motivo</label>
+                                <input id="observacion" name="observacion" class="input" maxlength="500"
+                                       placeholder="Ej. teclado dañado">
+                            </div>
+                            <button type="submit" class="boton">Guardar estado</button>
+                        </form>
+                    </section>
+                </div>
+
+                <section class="card">
+                    <div class="pestanas" role="tablist">
+                        <button type="button" role="tab" class="pestana" aria-selected="true"
+                                aria-controls="panel-historial" id="tab-historial"
+                                th:text="'Historial (' + ${#lists.size(historial)} + ')'">Historial</button>
+                        <button type="button" role="tab" class="pestana" aria-selected="false"
+                                aria-controls="documentos" id="tab-documentos"
+                                th:text="'Documentos (' + ${#lists.size(documentos)} + ')'">Documentos</button>
+                    </div>
+
+                    <div id="panel-historial" class="card-cuerpo" role="tabpanel" aria-labelledby="tab-historial">
+                        <ol class="linea-tiempo">
+                            <li th:each="m : ${historial}">
+                                <div>
+                                    <strong th:text="${@fmt.movimiento(m.tipo)}">Asignación</strong>
+                                    <p class="medio">
+                                        <span th:if="${m.estadoAnterior}"
+                                              th:text="${@fmt.estado(m.estadoAnterior)} + ' → '">Disponible →</span>
+                                        <span th:text="${@fmt.estado(m.estadoNuevo)}">Asignado</span>
+                                        <span th:if="${m.observacion}" th:text="'· ' + ${m.observacion}"></span>
+                                    </p>
+                                </div>
+                                <div class="suave texto-chico derecha">
+                                    <div th:text="${@fmt.fechaHora(m.fecha)}">01/09/2026 09:00</div>
+                                    <div th:text="${m.usuario}">Sofía Medina</div>
+                                </div>
+                            </li>
+                        </ol>
+                        <p class="suave texto-chico">El historial se escribe solo y no se puede editar ni borrar.</p>
+                    </div>
+
+                    <div id="documentos" class="card-cuerpo" role="tabpanel" aria-labelledby="tab-documentos" hidden>
+                        <ul class="lista-documentos">
+                            <li th:each="d : ${documentos}">
+                                <div>
+                                    <strong th:text="${d.nombreArchivo}">factura.pdf</strong>
+                                    <p class="suave texto-chico"
+                                       th:text="${d.tipo} + ' · ' + ${#numbers.formatDecimal(d.tamanoBytes / 1024.0, 1, 0)} + ' KB · ' + ${@fmt.fechaHora(d.fecha)}">
+                                        FACTURA · 120 KB</p>
+                                    <p class="medio texto-chico" th:if="${d.descripcion}" th:text="${d.descripcion}"></p>
+                                </div>
+                                <a sec:authorize="hasAuthority('DOC_VER')" class="boton boton-secundario"
+                                   th:href="@{/documentos/{id}(id=${d.idDocumento})}">Descargar</a>
+                            </li>
+                            <li th:if="${#lists.isEmpty(documentos)}" class="suave">Sin documentos adjuntos.</li>
+                        </ul>
+
+                        <form sec:authorize="hasAuthority('DOC_SUBIR')" class="formulario-compacto subida"
+                              th:action="@{/equipos/{id}/documentos(id=${equipo.idEquipo})}" method="post"
+                              enctype="multipart/form-data">
+                            <h3>Adjuntar documento</h3>
+                            <div class="campo">
+                                <label for="archivo">Archivo (PDF, JPG o PNG, máx. 10 MB)</label>
+                                <input id="archivo" name="archivo" type="file" required
+                                       accept="application/pdf,image/jpeg,image/png">
+                            </div>
+                            <div class="campo">
+                                <label for="idTipoDocumento">Tipo</label>
+                                <select id="idTipoDocumento" name="idTipoDocumento" class="select" required>
+                                    <option th:each="t : ${tiposDocumento}" th:value="${t.idTipoDocumento}"
+                                            th:text="${t.nombre}">Factura</option>
+                                </select>
+                            </div>
+                            <div class="campo">
+                                <label for="descripcion">Descripción</label>
+                                <input id="descripcion" name="descripcion" class="input" maxlength="255">
+                            </div>
+                            <button type="submit" class="boton">Subir documento</button>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

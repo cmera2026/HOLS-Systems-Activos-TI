@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Asignaciones')}"></head>
+<body>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: menu('asignaciones')}"></aside>
+
+    <div>
+        <header th:replace="~{fragments/layout :: barraMovil}"></header>
+
+        <main class="contenido">
+            <div class="encabezado">
+                <div class="encabezado-titulo">
+                    <h1>Asignaciones</h1>
+                    <p>Entregas de equipos a clientes y sus devoluciones</p>
+                </div>
+                <a sec:authorize="hasAuthority('ASIG_CREAR')" class="boton" th:href="@{/asignaciones/nueva}">
+                    + Nueva asignación</a>
+            </div>
+
+            <div class="chips">
+                <a class="chip" th:href="@{/asignaciones}" th:attr="aria-current=${activa == null} ? 'true' : null">
+                    Todas</a>
+                <a class="chip" th:href="@{/asignaciones(activa=true)}"
+                   th:attr="aria-current=${activa == true} ? 'true' : null">Abiertas</a>
+                <a class="chip" th:href="@{/asignaciones(activa=false)}"
+                   th:attr="aria-current=${activa == false} ? 'true' : null">Devueltas</a>
+                <span class="suave texto-chico resultados"
+                      th:text="${#lists.size(asignaciones)} + ' asignaciones'">0 asignaciones</span>
+            </div>
+
+            <section class="card">
+                <div class="tabla-contenedor">
+                    <table class="tabla">
+                        <thead>
+                        <tr>
+                            <th scope="col">Equipo</th>
+                            <th scope="col">Cliente</th>
+                            <th scope="col">Recibe</th>
+                            <th scope="col">Técnico</th>
+                            <th scope="col">Entrega</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col"><span class="oculto-visual">Acciones</span></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="a : ${asignaciones}">
+                            <td>
+                                <a class="mono" th:href="@{/equipos/{id}(id=${a.idEquipo})}"
+                                   th:text="${a.codigoActivo}">EQ-000001</a>
+                                <div class="suave texto-chico" th:text="${a.modelo}">Latitude 5440</div>
+                            </td>
+                            <td th:text="${a.cliente}">Cliente</td>
+                            <td class="medio" th:text="${a.colaborador} ?: 'Uso común'">—</td>
+                            <td th:text="${a.tecnico}">Técnico</td>
+                            <td class="texto-chico" th:text="${@fmt.fechaHora(a.fechaAsignacion)}">01/09/2026</td>
+                            <td>
+                                <span th:if="${a.activa}" class="pill pill-asignado">Abierta</span>
+                                <th:block th:unless="${a.activa}">
+                                    <span th:class="${@fmt.claseEstado(a.condicionDevolucion)}"
+                                          th:text="'Devuelto · ' + ${@fmt.estado(a.condicionDevolucion)}">Devuelto</span>
+                                    <div class="suave texto-chico" th:text="${@fmt.fechaHora(a.fechaDevolucion)}"></div>
+                                </th:block>
+                            </td>
+                            <td class="acciones-fila">
+                                <a sec:authorize="hasAuthority('ACTA_GENERAR')" target="_blank" rel="noopener"
+                                   th:href="@{/asignaciones/{id}/acta.pdf(id=${a.idAsignacion})}">Acta</a>
+                                <a sec:authorize="hasAuthority('ASIG_DEVOLVER')" th:if="${a.activa}"
+                                   th:href="@{/asignaciones/{id}/devolucion(id=${a.idAsignacion})}">Devolver</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(asignaciones)}">
+                            <td colspan="7" class="vacio">No hay asignaciones con ese filtro.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

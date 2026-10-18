@@ -1,0 +1,85 @@
+// Comportamiento común de las páginas. Va en un archivo aparte porque la
+// política CSP no permite scripts en línea (onclick, <script> dentro del HTML).
+(function () {
+    "use strict";
+
+    // Menú lateral en celulares
+    document.querySelectorAll("[data-abrir-menu]").forEach(function (boton) {
+        boton.addEventListener("click", function () {
+            var app = document.querySelector(".app");
+            var abierto = app.classList.toggle("menu-abierto");
+            boton.setAttribute("aria-expanded", String(abierto));
+        });
+    });
+
+    // Los filtros (select) se aplican apenas cambian, sin buscar el botón
+    document.querySelectorAll("[data-autoenviar]").forEach(function (control) {
+        control.addEventListener("change", function () {
+            control.form.submit();
+        });
+    });
+
+    // Pestañas de la ficha (Historial / Documentos). Si la URL trae #documentos se abre esa
+    var pestanas = document.querySelectorAll("[role=tab]");
+    function mostrar(pestana) {
+        pestanas.forEach(function (otra) {
+            var activa = otra === pestana;
+            otra.setAttribute("aria-selected", String(activa));
+            document.getElementById(otra.getAttribute("aria-controls")).hidden = !activa;
+        });
+    }
+    pestanas.forEach(function (pestana) {
+        pestana.addEventListener("click", function () { mostrar(pestana); });
+        if (location.hash === "#" + pestana.getAttribute("aria-controls")) { mostrar(pestana); }
+    });
+
+    // Registrar equipo: al elegir el tipo solo quedan sus modelos, y la serie
+    // se marca obligatoria u opcional según el modelo (requiere_serie)
+    var selectorTipo = document.querySelector("[data-filtra-modelos]");
+    var selectorModelo = document.getElementById("idModelo");
+    var marcaSerie = document.getElementById("serie-obligatoria");
+    function filtrarModelos() {
+        var tipo = selectorTipo.value;
+        Array.prototype.forEach.call(selectorModelo.options, function (opcion) {
+            if (!opcion.value) { return; }
+            var visible = !tipo || opcion.dataset.tipo === tipo;
+            opcion.hidden = !visible;
+            if (!visible && opcion.selected) { selectorModelo.value = ""; }
+        });
+        actualizarSerie();
+    }
+    function actualizarSerie() {
+        var opcion = selectorModelo.options[selectorModelo.selectedIndex];
+        marcaSerie.textContent = opcion && opcion.dataset.requiereSerie === "false" ? "(opcional)" : "*";
+    }
+    if (selectorTipo && selectorModelo && marcaSerie) {
+        selectorTipo.addEventListener("change", filtrarModelos);
+        selectorModelo.addEventListener("change", actualizarSerie);
+        filtrarModelos();
+    }
+
+    // Nueva asignación: solo se ofrecen los colaboradores del cliente elegido
+    var selectorCliente = document.querySelector("[data-filtra-colaboradores]");
+    var selectorColaborador = document.getElementById("idColaborador");
+    function filtrarColaboradores() {
+        var cliente = selectorCliente.value;
+        Array.prototype.forEach.call(selectorColaborador.options, function (opcion) {
+            if (!opcion.value) { return; }
+            var visible = cliente !== "" && opcion.dataset.cliente === cliente;
+            opcion.hidden = !visible;
+            if (!visible && opcion.selected) { selectorColaborador.value = ""; }
+        });
+    }
+    if (selectorCliente && selectorColaborador) {
+        selectorCliente.addEventListener("change", filtrarColaboradores);
+        filtrarColaboradores();
+    }
+
+    // Las notificaciones se ocultan solas a los 5 segundos
+    document.querySelectorAll(".toast").forEach(function (toast) {
+        setTimeout(function () {
+            toast.style.opacity = "0";
+            setTimeout(function () { toast.remove(); }, 300);
+        }, 5000);
+    });
+})();
