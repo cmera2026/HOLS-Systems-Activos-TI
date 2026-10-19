@@ -115,6 +115,15 @@ public class AsignacionWebController {
         }
     }
 
+    private String guardarActaDevolucion(Integer idAsignacion) {
+        try {
+            return "El acta " + actas.generarDevolucion(idAsignacion, true).numero() + " quedó en los documentos.";
+        } catch (RuntimeException e) {
+            log.error("No se pudo guardar el acta de devolución de la asignación {}", idAsignacion, e);
+            return "El acta de devolución no se pudo guardar; ábrela desde Asignaciones.";
+        }
+    }
+
     private String formulario(Model model) {
         AsignacionForm form = (AsignacionForm) model.getAttribute("asignacion");
         if (form != null && form.getIdEquipo() != null) {
@@ -154,7 +163,7 @@ public class AsignacionWebController {
             Devuelta devuelta = asignaciones.devolver(id,
                     new Devolucion(condicion, observacionCompleta(revision, observaciones)));
             flash.addFlashAttribute("exito", "Devolución registrada. El equipo quedó "
-                    + EstadoEquipo.valueOf(devuelta.estadoEquipo()).texto() + ".");
+                    + EstadoEquipo.valueOf(devuelta.estadoEquipo()).texto() + ". " + guardarActaDevolucion(id));
         } catch (NegocioException e) {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/asignaciones/" + id + "/devolucion";

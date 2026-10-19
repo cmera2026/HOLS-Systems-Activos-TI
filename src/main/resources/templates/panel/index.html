@@ -104,6 +104,18 @@
                     </div>
                 </div>
             </th:block>
+
+            <!-- Solo Administrador: vista v_facturacion_estimada (no cuenta equipos descartados) -->
+            <section class="card card-cuerpo cobro" th:if="${facturacion}">
+                <h2>Cobro mensual estimado</h2>
+                <div class="indicador-valor"
+                     th:text="'S/ ' + ${#numbers.formatDecimal(facturacion.montoMensual, 1, 'COMMA', 2, 'POINT')}">
+                    S/ 0.00</div>
+                <p class="medio texto-chico"
+                   th:text="'Plan ' + ${facturacion.plan} + ' · ' + ${facturacion.equiposFacturables} + ' equipos facturables × S/ ' + ${#numbers.formatDecimal(facturacion.precioPorEquipo, 1, 'COMMA', 2, 'POINT')}">
+                    Plan · equipos × precio</p>
+                <p class="suave texto-chico">No se cuentan los equipos descartados.</p>
+            </section>
         </main>
     </div>
 </div>

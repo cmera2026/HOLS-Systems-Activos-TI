@@ -2,9 +2,11 @@ package com.hols.activos.model.dto;
 
 import com.hols.activos.dao.InventarioEquipoDAO.DisponibilidadFila;
 import com.hols.activos.dao.InventarioEquipoDAO.EntregaTecnicoFila;
+import com.hols.activos.dao.InventarioEquipoDAO.FacturacionFila;
 import com.hols.activos.dao.InventarioEquipoDAO.ResumenClienteFila;
 import com.hols.activos.model.InventarioEquipo;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -59,6 +61,15 @@ public final class ReporteDTO {
     }
 
     public record Disponibilidad(long total, List<DisponibilidadItem> estados) {
+    }
+
+    public record Facturacion(String plan, BigDecimal precioPorEquipo, long equiposFacturables,
+                              BigDecimal montoMensual) {
+
+        public static Facturacion desde(FacturacionFila f) {
+            return new Facturacion(f.getPlan(), f.getPrecioPorEquipo(), f.getEquiposFacturables(),
+                    f.getMontoMensual());
+        }
     }
 
     public record DisponibilidadItem(String estado, long cantidad) {

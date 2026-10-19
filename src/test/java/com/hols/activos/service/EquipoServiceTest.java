@@ -218,6 +218,18 @@ class EquipoServiceTest {
         }
 
         @Test
+        void propietarioCeroDevuelveElEquipoAlStockPropio() {
+            Equipo equipo = Datos.equipo(7, EstadoEquipo.DISPONIBLE);
+            equipo.setClientePropietario(Datos.cliente(1));
+            when(equipoDAO.findByIdEquipoAndIdEmpresaSoporte(7, Datos.EMPRESA)).thenReturn(Optional.of(equipo));
+
+            service.editar(7, new Edicion(EquipoService.STOCK_PROPIO, null, null, null, null, null));
+
+            assertNull(equipo.getClientePropietario());
+            verify(clienteDAO, never()).findByIdClienteAndIdEmpresaSoporte(any(), any());
+        }
+
+        @Test
         void soloCambiaLosCamposEnviados() {
             Equipo equipo = Datos.equipo(7, EstadoEquipo.DISPONIBLE);
             equipo.setEspecificaciones("8 GB");

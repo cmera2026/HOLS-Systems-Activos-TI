@@ -38,7 +38,7 @@ class ExcelGeneratorTest {
     void escribeTituloFiltrosEncabezadosDatosYTotales() throws IOException {
         Map<String, String> filtros = new LinkedHashMap<>();
         filtros.put("Estado", "DISPONIBLE");
-        HojaExcel hoja = new HojaExcel("Inventario general", filtros,
+        TablaReporte hoja = new TablaReporte("Inventario general", filtros,
                 List.of("Código", "Costo", "Garantía vigente"),
                 List.of(List.of("EQ-000001", new BigDecimal("3899.90"), true),
                         Arrays.asList("EQ-000002", null, false)),
@@ -64,7 +64,7 @@ class ExcelGeneratorTest {
 
     @Test
     void generaUnArchivoValidoAunSinFilas() throws IOException {
-        HojaExcel vacia = new HojaExcel("Equipos por cliente", Map.of(), List.of("Cliente", "Total"), List.of(), null);
+        TablaReporte vacia = new TablaReporte("Equipos por cliente", Map.of(), List.of("Cliente", "Total"), List.of(), null);
 
         try (XSSFWorkbook libro = abrir(generator.generar(vacia))) {
             assertEquals(1, libro.getNumberOfSheets());
@@ -73,7 +73,7 @@ class ExcelGeneratorTest {
 
     @Test
     void limpiaCaracteresQueExcelNoAceptaEnElNombreDeHoja() throws IOException {
-        HojaExcel hoja = new HojaExcel("Reporte 2026/09: equipos [prueba] con un nombre muy largo",
+        TablaReporte hoja = new TablaReporte("Reporte 2026/09: equipos [prueba] con un nombre muy largo",
                 Map.of(), List.of("A"), List.of(), null);
 
         try (XSSFWorkbook libro = abrir(generator.generar(hoja))) {
@@ -85,7 +85,7 @@ class ExcelGeneratorTest {
 
     @Test
     void exigeTituloYColumnas() {
-        assertThrows(IllegalArgumentException.class, () -> new HojaExcel(" ", null, List.of("A"), null, null));
-        assertThrows(IllegalArgumentException.class, () -> new HojaExcel("X", null, List.of(), null, null));
+        assertThrows(IllegalArgumentException.class, () -> new TablaReporte(" ", null, List.of("A"), null, null));
+        assertThrows(IllegalArgumentException.class, () -> new TablaReporte("X", null, List.of(), null, null));
     }
 }

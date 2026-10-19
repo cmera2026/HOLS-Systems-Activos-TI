@@ -5,7 +5,9 @@ import com.hols.activos.constant.EstadoEquipo;
 import com.hols.activos.constant.RolCodigo;
 import com.hols.activos.dao.AsignacionDAO;
 import com.hols.activos.dao.EmpresaSoporteDAO;
+import com.hols.activos.dao.UsuarioDAO;
 import com.hols.activos.exception.RecursoNoEncontradoException;
+import com.hols.activos.exception.ReglaNegocioException;
 import com.hols.activos.model.Asignacion;
 import com.hols.activos.model.EmpresaSoporte;
 import com.hols.activos.util.ActaPdfGenerator;
@@ -47,13 +49,15 @@ class ActaServiceTest {
     private DocumentoService documentoService;
     @Mock
     private ContextoOperacion contexto;
+    @Mock
+    private UsuarioDAO usuarioDAO;
 
     private ActaService service;
 
     @BeforeEach
     void preparar() {
         QrService qr = new QrService(null, new QrGenerator(), contexto, "http://localhost:5500/q/");
-        service = new ActaService(asignacionDAO, empresaDAO, qr, generador, documentoService, contexto);
+        service = new ActaService(asignacionDAO, empresaDAO, usuarioDAO, qr, generador, documentoService, contexto);
     }
 
     private static Asignacion asignacion() {
@@ -108,6 +112,37 @@ class ActaServiceTest {
         service.generar(7, true);
 
         verify(documentoService).registrarGenerado(any(), eq(7), eq("ACTA_ENTREGA"), eq("AE-2026-0007.pdf"),
+                eq(PDF), anyString(), eq(Datos.COORDINADOR));
+    }
+
+    @Test
+    void noHayActaDeDevolucionSiLaAsignacionSigueAbierta() {
+        when(contexto.usuario()).thenReturn(Datos.coordinador());
+        when(asignacionDAO.findParaActaByIdAsignacionAndEquipoIdEmpresaSoporte(7, Datos.EMPRESA))
+                .thenReturn(Optional.of(asignacion()));
+
+        assertThrows(ReglaNegocioException.class, () -> service.generarDevolucion(7, false));
+    }
+
+    @Test
+    void elActaDeDevolucionSeGuardaComoActaDevolucion() {
+        when(contexto.paraEscritura()).thenReturn(Datos.coordinador());
+        datosExisten();
+        Asignacion cerrada = asignacion();
+        cerrada.setFechaDevolucion(OffsetDateTime.of(2027, 2, 10, 15, 0, 0, 0, ZoneOffset.UTC));
+        cerrada.setEstadoDevolucion(Datos.estado(EstadoEquipo.EN_REPARACION));
+        cerrada.setIdUsuarioDevolucion(Datos.TECNICO);
+        when(asignacionDAO.findParaActaByIdAsignacionAndEquipoIdEmpresaSoporte(7, Datos.EMPRESA))
+                .thenReturn(Optional.of(cerrada));
+        when(usuarioDAO.findById(Datos.TECNICO)).thenReturn(Optional.of(Datos.usuario(Datos.TECNICO, RolCodigo.TECNICO)));
+
+        ActaService.ActaPdf acta = service.generarDevolucion(7, true);
+
+        assertEquals("AD-2027-0007", acta.numero());
+        ArgumentCaptor<DatosActa> datos = ArgumentCaptor.forClass(DatosActa.class);
+        verify(generador).generar(datos.capture());
+        assertEquals("En reparación", datos.getValue().devolucion().condicion());
+        verify(documentoService).registrarGenerado(any(), eq(7), eq("ACTA_DEVOLUCION"), eq("AD-2027-0007.pdf"),
                 eq(PDF), anyString(), eq(Datos.COORDINADOR));
     }
 

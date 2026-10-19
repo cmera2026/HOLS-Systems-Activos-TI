@@ -24,6 +24,8 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
@@ -33,6 +35,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -148,14 +151,24 @@ public class SecurityConfig {
         return fuente;
     }
 
-    /** Los permisos del token se usan tal cual como authorities (sin prefijo SCOPE_). */
+    /**
+     * Los permisos del token se usan tal cual como authorities (sin prefijo SCOPE_),
+     * y se suma el rol como ROL_xxx, igual que en la sesión web (ver UsuarioWeb).
+     */
     private static JwtAuthenticationConverter convertidorDePermisos() {
         JwtGrantedAuthoritiesConverter permisos = new JwtGrantedAuthoritiesConverter();
         permisos.setAuthoritiesClaimName(JwtService.CLAIM_PERMISOS);
         permisos.setAuthorityPrefix("");
 
         JwtAuthenticationConverter convertidor = new JwtAuthenticationConverter();
-        convertidor.setJwtGrantedAuthoritiesConverter(permisos);
+        convertidor.setJwtGrantedAuthoritiesConverter(jwt -> {
+            List<GrantedAuthority> autoridades = new ArrayList<>(permisos.convert(jwt));
+            String rol = jwt.getClaimAsString(JwtService.CLAIM_ROL);
+            if (rol != null) {
+                autoridades.add(new SimpleGrantedAuthority(UsuarioWeb.PREFIJO_ROL + rol));
+            }
+            return autoridades;
+        });
         return convertidor;
     }
 

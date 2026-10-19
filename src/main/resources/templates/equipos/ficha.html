@@ -37,6 +37,8 @@
                 <a sec:authorize="hasAuthority('ACTA_GENERAR')" th:if="${idAsignacionAbierta}"
                    class="boton boton-secundario" target="_blank" rel="noopener"
                    th:href="@{/asignaciones/{id}/acta.pdf(id=${idAsignacionAbierta})}">Ver acta de entrega</a>
+                <a sec:authorize="hasAuthority('EQUIPO_EDITAR')" class="boton boton-secundario"
+                   th:href="@{/equipos/{id}/editar(id=${equipo.idEquipo})}">Editar</a>
                 <a sec:authorize="hasAuthority('QR_GENERAR')" class="boton boton-secundario" target="_blank"
                    rel="noopener"
                    th:href="@{/equipos/{id}/qr.png(id=${equipo.idEquipo},tamano=600)}">Imprimir etiqueta QR</a>

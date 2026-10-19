@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${datos.razonSocial})}"></head>
+<body>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: menu('clientes')}"></aside>
+
+    <div>
+        <header th:replace="~{fragments/layout :: barraMovil}"></header>
+
+        <main class="contenido">
+            <nav class="migas" aria-label="Ruta">
+                <a th:href="@{/clientes}">Clientes</a> / <span th:text="${datos.razonSocial}">Cliente</span>
+            </nav>
+
+            <div class="encabezado">
+                <div class="encabezado-titulo">
+                    <div class="titulo-con-estado">
+                        <h1 th:text="${datos.razonSocial}">Cliente</h1>
+                        <span th:if="${datos.activo}" class="pill pill-disponible">Activo</span>
+                        <span th:unless="${datos.activo}" class="pill pill-descartado">Inactivo</span>
+                    </div>
+                    <p>RUC <span class="mono" th:text="${datos.ruc}">20100000011</span></p>
+                </div>
+                <a class="boton boton-secundario" th:href="@{/equipos(cliente=${datos.idCliente})}">Ver sus equipos</a>
+                <a class="boton" th:href="@{/clientes/{id}/editar(id=${datos.idCliente})}">Editar</a>
+            </div>
+
+            <div class="ficha">
+                <div class="columna">
+                    <section class="card card-cuerpo">
+                        <h2>Datos de contacto</h2>
+                        <dl class="datos">
+                            <dt>Contacto</dt>
+                            <dd th:text="${datos.contactoNombre} ?: '—'">—</dd>
+                            <dt>Correo</dt>
+                            <dd th:text="${datos.contactoEmail} ?: '—'">—</dd>
+                            <dt>Teléfono</dt>
+                            <dd th:text="${datos.telefono} ?: '—'">—</dd>
+                            <dt>Dirección</dt>
+                            <dd th:text="${datos.direccion} ?: '—'">—</dd>
+                        </dl>
+                    </section>
+
+                    <!-- Alta de colaborador: si hay errores se vuelve a esta misma página -->
+                    <form class="card card-cuerpo formulario-compacto" th:object="${colaborador}" method="post"
+                          th:action="@{/clientes/{id}/colaboradores(id=${datos.idCliente})}" novalidate>
+                        <h2>Agregar colaborador</h2>
+                        <div class="aviso aviso-error" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                            <span th:each="err : ${#fields.globalErrors()}" th:text="${err}">Error</span>
+                        </div>
+                        <div class="campo">
+                            <label for="numeroDocumento">DNI o CE *</label>
+                            <input th:field="*{numeroDocumento}" class="input mono" maxlength="15" th:errorclass="con-error">
+                            <span class="error-campo" th:if="${#fields.hasErrors('numeroDocumento')}"
+                                  th:errors="*{numeroDocumento}">Error</span>
+                        </div>
+                        <div class="campo">
+                            <label for="nombres">Nombres *</label>
+                            <input th:field="*{nombres}" class="input" maxlength="80" th:errorclass="con-error">
+                            <span class="error-campo" th:if="${#fields.hasErrors('nombres')}" th:errors="*{nombres}">Error</span>
+                        </div>
+                        <div class="campo">
+                            <label for="apellidos">Apellidos *</label>
+                            <input th:field="*{apellidos}" class="input" maxlength="80" th:errorclass="con-error">
+                            <span class="error-campo" th:if="${#fields.hasErrors('apellidos')}" th:errors="*{apellidos}">Error</span>
+                        </div>
+                        <div class="campo">
+                            <label for="cargo">Cargo</label>
+                            <input th:field="*{cargo}" class="input" maxlength="80">
+                        </div>
+                        <div class="campo">
+                            <label for="area">Área</label>
+                            <input th:field="*{area}" class="input" maxlength="80">
+                        </div>
+                        <div class="campo">
+                            <label for="email">Correo</label>
+                            <input th:field="*{email}" type="email" class="input" maxlength="150" th:errorclass="con-error">
+                            <span class="error-campo" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Error</span>
+                        </div>
+                        <button type="submit" class="boton">Agregar colaborador</button>
+                    </form>
+                </div>
+
+                <section class="card">
+                    <div class="card-cuerpo">
+                        <h2 th:text="'Colaboradores (' + ${#lists.size(colaboradores)} + ')'">Colaboradores</h2>
+                    </div>
+                    <div class="tabla-contenedor">
+                        <table class="tabla">
+                            <thead>
+                            <tr>
+                                <th scope="col">Nombre</th>
+                                <th scope="col">Documento</th>
+                                <th scope="col">Cargo / área</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col"><span class="oculto-visual">Acciones</span></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="c : ${colaboradores}">
+                                <td>
+                                    <span th:text="${c.nombres} + ' ' + ${c.apellidos}">Nombre</span>
+                                    <div class="suave texto-chico" th:if="${c.email}" th:text="${c.email}"></div>
+                                </td>
+                                <td class="mono texto-chico" th:text="${c.numeroDocumento}">70000001</td>
+                                <td class="medio"
+                                    th:text="(${c.cargo} ?: '—') + (${c.area} != null ? ' · ' + ${c.area} : '')">—</td>
+                                <td>
+                                    <span th:if="${c.activo}" class="pill pill-disponible">Activo</span>
+                                    <span th:unless="${c.activo}" class="pill pill-descartado">Inactivo</span>
+                                </td>
+                                <td>
+                                    <form method="post"
+                                          th:action="@{/clientes/{id}/colaboradores/{col}/estado(id=${datos.idCliente},col=${c.idColaborador})}">
+                                        <input type="hidden" name="activo" th:value="${!c.activo}">
+                                        <button type="submit" class="boton-enlace"
+                                                th:text="${c.activo} ? 'Desactivar' : 'Activar'">Desactivar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(colaboradores)}">
+                                <td colspan="5" class="vacio">Este cliente aún no tiene colaboradores.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

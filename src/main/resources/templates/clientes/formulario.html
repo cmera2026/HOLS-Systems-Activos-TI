@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${idCliente} ? 'Editar cliente' : 'Nuevo cliente')}"></head>
+<body>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: menu('clientes')}"></aside>
+
+    <div>
+        <header th:replace="~{fragments/layout :: barraMovil}"></header>
+
+        <main class="contenido contenido-angosto">
+            <nav class="migas" aria-label="Ruta">
+                <a th:href="@{/clientes}">Clientes</a> /
+                <span th:text="${idCliente} ? 'Editar cliente' : 'Nuevo cliente'">Nuevo cliente</span>
+            </nav>
+            <h1 th:text="${idCliente} ? 'Editar cliente' : 'Nuevo cliente'">Nuevo cliente</h1>
+
+            <form class="card card-cuerpo formulario" th:object="${cliente}" method="post" novalidate
+                  th:action="${idCliente} ? @{/clientes/{id}(id=${idCliente})} : @{/clientes}">
+                <div class="aviso aviso-error" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                    <span th:each="err : ${#fields.globalErrors()}" th:text="${err}">Error</span>
+                </div>
+
+                <div class="campo">
+                    <label for="ruc">RUC *</label>
+                    <input th:field="*{ruc}" class="input mono" maxlength="11" inputmode="numeric"
+                           th:errorclass="con-error">
+                    <span class="error-campo" th:if="${#fields.hasErrors('ruc')}" th:errors="*{ruc}">Error</span>
+                </div>
+                <div class="campo">
+                    <label for="telefono">Teléfono</label>
+                    <input th:field="*{telefono}" class="input" maxlength="20">
+                </div>
+                <div class="campo campo-ancho">
+                    <label for="razonSocial">Razón social *</label>
+                    <input th:field="*{razonSocial}" class="input" maxlength="150" th:errorclass="con-error">
+                    <span class="error-campo" th:if="${#fields.hasErrors('razonSocial')}" th:errors="*{razonSocial}">Error</span>
+                </div>
+                <div class="campo">
+                    <label for="contactoNombre">Persona de contacto</label>
+                    <input th:field="*{contactoNombre}" class="input" maxlength="120">
+                </div>
+                <div class="campo">
+                    <label for="contactoEmail">Correo de contacto</label>
+                    <input th:field="*{contactoEmail}" type="email" class="input" maxlength="150" th:errorclass="con-error">
+                    <span class="error-campo" th:if="${#fields.hasErrors('contactoEmail')}" th:errors="*{contactoEmail}">Error</span>
+                </div>
+                <div class="campo campo-ancho">
+                    <label for="direccion">Dirección</label>
+                    <input th:field="*{direccion}" class="input" maxlength="200">
+                </div>
+                <div class="campo campo-ancho" th:if="${idCliente}">
+                    <label class="check"><input type="checkbox" th:field="*{activo}"> Cliente activo</label>
+                    <span class="ayuda">A un cliente inactivo no se le pueden asignar equipos.</span>
+                </div>
+
+                <div class="acciones campo-ancho">
+                    <a class="boton boton-secundario"
+                       th:href="${idCliente} ? @{/clientes/{id}(id=${idCliente})} : @{/clientes}">Cancelar</a>
+                    <button type="submit" class="boton" th:text="${idCliente} ? 'Guardar cambios' : 'Registrar cliente'">
+                        Registrar cliente</button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

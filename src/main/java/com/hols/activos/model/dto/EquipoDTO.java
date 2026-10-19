@@ -32,7 +32,10 @@ public final class EquipoDTO {
             @Size(max = 2000) String observaciones) {
     }
 
-    /** PATCH /equipos/{id}. Solo se actualizan los campos que llegan. */
+    /**
+     * PATCH /equipos/{id}. Solo se actualizan los campos que llegan.
+     * id_cliente_propietario = 0 devuelve el equipo al stock propio.
+     */
     public record Edicion(
             Integer idClientePropietario,
             @Size(max = 2000) String especificaciones,
@@ -101,7 +104,8 @@ public final class EquipoDTO {
             BigDecimal costoCompra,
             LocalDate fechaFinGarantia,
             Boolean garantiaVigente,
-            String observaciones) {
+            String observaciones,
+            Integer idClientePropietario) {
 
         public static Ficha desde(InventarioEquipo v, Equipo e) {
             return new Ficha(v.getIdEquipo(), v.getCodigoActivo(), v.getCodigoQr(), v.getNumeroSerie(),
@@ -109,7 +113,8 @@ public final class EquipoDTO {
                     v.getClientePropietario(), v.getClienteAsignado(), v.getColaboradorAsignado(),
                     v.getTecnicoResponsable(), v.getUbicacion(), v.getFechaAsignacion(),
                     e.getEspecificaciones(), e.getFechaCompra(), e.getCostoCompra(), v.getFechaFinGarantia(),
-                    v.getGarantiaVigente(), e.getObservaciones());
+                    v.getGarantiaVigente(), e.getObservaciones(),
+                    e.getClientePropietario() == null ? null : e.getClientePropietario().getIdCliente());
         }
     }
 

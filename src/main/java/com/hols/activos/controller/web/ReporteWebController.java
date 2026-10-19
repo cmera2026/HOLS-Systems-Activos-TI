@@ -1,5 +1,6 @@
 package com.hols.activos.controller.web;
 
+import com.hols.activos.constant.FormatoReporte;
 import com.hols.activos.constant.Permisos;
 import com.hols.activos.exception.NegocioException;
 import com.hols.activos.model.dto.ReporteDTO.FiltroInventario;
@@ -7,11 +8,8 @@ import com.hols.activos.model.dto.ReporteDTO.PorCliente;
 import com.hols.activos.service.CatalogoService;
 import com.hols.activos.service.ClienteService;
 import com.hols.activos.service.ReporteService;
-import com.hols.activos.util.ExcelGenerator;
+import com.hols.activos.util.Descargas;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -98,20 +96,19 @@ public class ReporteWebController {
         return "reportes/index";
     }
 
-    @GetMapping("/excel")
-    public ResponseEntity<byte[]> excel(Filtro filtro) {
+    /** Descarga en Excel (?formato=xlsx) o PDF (?formato=pdf) con los filtros de la pantalla. */
+    @GetMapping("/exportar")
+    public ResponseEntity<byte[]> exportar(Filtro filtro, @RequestParam(defaultValue = "xlsx") String formato) {
+        FormatoReporte elegido = FormatoReporte.desde(formato) == FormatoReporte.PDF
+                ? FormatoReporte.PDF : FormatoReporte.XLSX;
         byte[] archivo = switch (filtro.vista()) {
             case "tecnico" -> {
                 Filtro conRango = filtro.conRangoPorDefecto();
-                yield reportes.porTecnicoXlsx(conRango.desde(), conRango.hasta());
+                yield reportes.exportarPorTecnico(conRango.desde(), conRango.hasta(), elegido);
             }
-            case "inventario" -> reportes.inventarioXlsx(filtro.inventario());
-            default -> reportes.porClienteXlsx();
+            case "inventario" -> reportes.exportarInventario(filtro.inventario(), elegido);
+            default -> reportes.exportarPorCliente(elegido);
         };
-        String nombre = "reporte-" + filtro.vista() + "-" + LocalDate.now(ZONA_LIMA) + ".xlsx";
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(nombre).build().toString())
-                .contentType(MediaType.parseMediaType(ExcelGenerator.TIPO_MIME))
-                .body(archivo);
+        return Descargas.reporte("reporte-" + filtro.vista(), elegido, archivo);
     }
 }

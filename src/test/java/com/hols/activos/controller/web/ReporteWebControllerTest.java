@@ -3,6 +3,7 @@ package com.hols.activos.controller.web;
 import com.hols.activos.config.JwtService;
 import com.hols.activos.config.SecurityConfig;
 import com.hols.activos.config.UsuarioWeb;
+import com.hols.activos.constant.FormatoReporte;
 import com.hols.activos.model.dto.ReporteDTO.Disponibilidad;
 import com.hols.activos.model.dto.ReporteDTO.DisponibilidadItem;
 import com.hols.activos.model.dto.ReporteDTO.PorCliente;
@@ -24,6 +25,7 @@ import java.util.Set;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -79,11 +81,21 @@ class ReporteWebControllerTest {
 
     @Test
     void excelSeDescargaComoAdjunto() throws Exception {
-        when(reportes.inventarioXlsx(any())).thenReturn(new byte[]{'P', 'K'});
+        when(reportes.exportarInventario(any(), eq(FormatoReporte.XLSX))).thenReturn(new byte[]{'P', 'K'});
 
-        mvc.perform(get("/reportes/excel").param("vista", "inventario").with(user(usuario("REPORTE_VER"))))
+        mvc.perform(get("/reportes/exportar").param("vista", "inventario").with(user(usuario("REPORTE_VER"))))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", containsString("attachment")));
+    }
+
+    @Test
+    void pdfSeAbreEnElNavegador() throws Exception {
+        when(reportes.exportarPorCliente(FormatoReporte.PDF)).thenReturn("%PDF-".getBytes());
+
+        mvc.perform(get("/reportes/exportar").param("formato", "pdf").with(user(usuario("REPORTE_VER"))))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/pdf"))
+                .andExpect(header().string("Content-Disposition", containsString("inline")));
     }
 
     @Test

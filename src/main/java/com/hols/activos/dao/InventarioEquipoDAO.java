@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -76,6 +77,26 @@ public interface InventarioEquipoDAO extends JpaRepository<InventarioEquipo, Int
     List<EntregaTecnicoFila> entregasPorTecnico(@Param("idEmpresa") Integer idEmpresaSoporte,
                                                 @Param("desde") OffsetDateTime desde,
                                                 @Param("hasta") OffsetDateTime hasta);
+
+    @Query(value = """
+            SELECT plan                AS "plan",
+                   precio_por_equipo   AS "precioPorEquipo",
+                   equipos_facturables AS "equiposFacturables",
+                   monto_mensual_soles AS "montoMensual"
+            FROM v_facturacion_estimada
+            WHERE id_empresa_soporte = :idEmpresa
+            """, nativeQuery = true)
+    Optional<FacturacionFila> facturacion(@Param("idEmpresa") Integer idEmpresaSoporte);
+
+    interface FacturacionFila {
+        String getPlan();
+
+        BigDecimal getPrecioPorEquipo();
+
+        Long getEquiposFacturables();
+
+        BigDecimal getMontoMensual();
+    }
 
     interface DisponibilidadFila {
         String getEstado();

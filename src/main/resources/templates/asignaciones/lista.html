@@ -67,6 +67,9 @@
                             <td class="acciones-fila">
                                 <a sec:authorize="hasAuthority('ACTA_GENERAR')" target="_blank" rel="noopener"
                                    th:href="@{/asignaciones/{id}/acta.pdf(id=${a.idAsignacion})}">Acta</a>
+                                <a sec:authorize="hasAuthority('ACTA_GENERAR')" th:unless="${a.activa}" target="_blank"
+                                   rel="noopener"
+                                   th:href="@{/asignaciones/{id}/acta-devolucion.pdf(id=${a.idAsignacion})}">Devolución</a>
                                 <a sec:authorize="hasAuthority('ASIG_DEVOLVER')" th:if="${a.activa}"
                                    th:href="@{/asignaciones/{id}/devolucion(id=${a.idAsignacion})}">Devolver</a>
                             </td>

@@ -43,7 +43,16 @@ public class DocumentoWebController {
     @GetMapping("/asignaciones/{id}/acta.pdf")
     @PreAuthorize(Permisos.ACTA_GENERAR)
     public ResponseEntity<byte[]> acta(@PathVariable Integer id) {
-        ActaPdf acta = actas.generar(id, false);
+        return pdf(actas.generar(id, false));
+    }
+
+    @GetMapping("/asignaciones/{id}/acta-devolucion.pdf")
+    @PreAuthorize(Permisos.ACTA_GENERAR)
+    public ResponseEntity<byte[]> actaDevolucion(@PathVariable Integer id) {
+        return pdf(actas.generarDevolucion(id, false));
+    }
+
+    private static ResponseEntity<byte[]> pdf(ActaPdf acta) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.inline().filename(acta.numero() + ".pdf").build().toString())

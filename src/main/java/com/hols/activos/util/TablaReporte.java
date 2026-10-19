@@ -10,17 +10,17 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Contenido de un reporte Excel: título, filtros usados, columnas, filas y
+ * Contenido de un reporte (Excel o PDF): título, filtros usados, columnas, filas y
  * una fila opcional de totales (docs/REPORTES.md, sección Exportación).
  */
-public record HojaExcel(
+public record TablaReporte(
         String titulo,
         Map<String, String> filtros,
         List<String> columnas,
         List<List<Object>> filas,
         List<Object> totales) {
 
-    public HojaExcel {
+    public TablaReporte {
         Preconditions.checkArgument(titulo != null && !titulo.isBlank(), "El reporte necesita un título");
         Preconditions.checkArgument(columnas != null && !columnas.isEmpty(), "El reporte necesita columnas");
         filtros = filtros == null ? ImmutableMap.of() : ImmutableMap.copyOf(filtros);

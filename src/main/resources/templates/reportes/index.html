@@ -16,8 +16,11 @@
                     <p>Salen de las vistas de la base de datos · actualizados al momento</p>
                 </div>
                 <!-- Excel con los mismos filtros que se ven en pantalla -->
-                <a class="boton" th:href="@{/reportes/excel(vista=${filtro.vista},cliente=${filtro.cliente},tipo=${filtro.tipo},estado=${filtro.estado},desde=${filtro.desde},hasta=${filtro.hasta})}">
+                <a class="boton" th:href="@{/reportes/exportar(formato='xlsx',vista=${filtro.vista},cliente=${filtro.cliente},tipo=${filtro.tipo},estado=${filtro.estado},desde=${filtro.desde},hasta=${filtro.hasta})}">
                     Exportar Excel</a>
+                <a class="boton boton-secundario" target="_blank" rel="noopener"
+                   th:href="@{/reportes/exportar(formato='pdf',vista=${filtro.vista},cliente=${filtro.cliente},tipo=${filtro.tipo},estado=${filtro.estado},desde=${filtro.desde},hasta=${filtro.hasta})}">
+                    Exportar PDF</a>
             </div>
 
             <nav class="pestanas pestanas-enlace" aria-label="Reportes">

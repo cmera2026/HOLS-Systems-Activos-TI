@@ -3,18 +3,21 @@ package com.hols.activos.service;
 import com.google.common.collect.ImmutableMap;
 import com.hols.activos.constant.CodigoError;
 import com.hols.activos.constant.EstadoEquipo;
+import com.hols.activos.constant.FormatoReporte;
 import com.hols.activos.dao.InventarioEquipoDAO;
 import com.hols.activos.exception.ReglaNegocioException;
 import com.hols.activos.model.InventarioEquipo;
 import com.hols.activos.model.dto.ReporteDTO.Disponibilidad;
 import com.hols.activos.model.dto.ReporteDTO.DisponibilidadItem;
+import com.hols.activos.model.dto.ReporteDTO.Facturacion;
 import com.hols.activos.model.dto.ReporteDTO.FiltroInventario;
 import com.hols.activos.model.dto.ReporteDTO.Inventario;
 import com.hols.activos.model.dto.ReporteDTO.InventarioFila;
 import com.hols.activos.model.dto.ReporteDTO.PorCliente;
 import com.hols.activos.model.dto.ReporteDTO.PorTecnico;
 import com.hols.activos.util.ExcelGenerator;
-import com.hols.activos.util.HojaExcel;
+import com.hols.activos.util.ReportePdfGenerator;
+import com.hols.activos.util.TablaReporte;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -50,12 +53,24 @@ public class ReporteService {
 
     private final InventarioEquipoDAO inventarioDAO;
     private final ExcelGenerator excel;
+    private final ReportePdfGenerator pdf;
     private final ContextoOperacion contexto;
 
-    public ReporteService(InventarioEquipoDAO inventarioDAO, ExcelGenerator excel, ContextoOperacion contexto) {
+    public ReporteService(InventarioEquipoDAO inventarioDAO, ExcelGenerator excel, ReportePdfGenerator pdf,
+                          ContextoOperacion contexto) {
         this.inventarioDAO = inventarioDAO;
         this.excel = excel;
+        this.pdf = pdf;
         this.contexto = contexto;
+    }
+
+    /** El mismo contenido sale en Excel o en PDF. */
+    private byte[] exportar(TablaReporte tabla, FormatoReporte formato) {
+        return switch (formato) {
+            case PDF -> pdf.generar(tabla);
+            case XLSX -> excel.generar(tabla);
+            case JSON -> throw new IllegalArgumentException("JSON no es un formato de archivo");
+        };
     }
 
     // ---------------------------------------------------------------- CU-13
@@ -93,7 +108,7 @@ public class ReporteService {
         return new Inventario(filas.size(), totales, filas);
     }
 
-    public byte[] inventarioXlsx(FiltroInventario filtro) {
+    public byte[] exportarInventario(FiltroInventario filtro, FormatoReporte formato) {
         Inventario reporte = inventario(filtro);
         List<List<Object>> filas = reporte.datos().stream()
                 .map(f -> List.<Object>of(texto(f.codigoActivo()), texto(f.numeroSerie()), f.tipoEquipo(),
@@ -105,12 +120,12 @@ public class ReporteService {
                 .map(e -> e.getKey() + ": " + e.getValue())
                 .collect(Collectors.joining(" · "));
 
-        return excel.generar(new HojaExcel("Inventario general de equipos", filtrosUsados(filtro),
+        return exportar(new TablaReporte("Inventario general de equipos", filtrosUsados(filtro),
                 List.of("Código", "Serie", "Tipo", "Categoría", "Marca", "Modelo", "Estado", "Cliente propietario",
                         "Cliente asignado", "Colaborador", "Técnico", "Ubicación", "Fecha asignación",
                         "Garantía vigente"),
                 filas,
-                totalesEnPrimeraColumna("Total: " + reporte.total(), resumen)));
+                totalesEnPrimeraColumna("Total: " + reporte.total(), resumen)), formato);
     }
 
     // ---------------------------------------------------------------- CU-14
@@ -119,7 +134,7 @@ public class ReporteService {
         return inventarioDAO.resumenPorCliente(contexto.empresa()).stream().map(PorCliente::desde).toList();
     }
 
-    public byte[] porClienteXlsx() {
+    public byte[] exportarPorCliente(FormatoReporte formato) {
         List<PorCliente> datos = porCliente();
         List<List<Object>> filas = datos.stream()
                 .map(c -> List.<Object>of(c.cliente(), c.total(), c.asignados(), c.disponibles(),
@@ -129,9 +144,9 @@ public class ReporteService {
                 suma(datos, PorCliente::total), suma(datos, PorCliente::asignados), suma(datos, PorCliente::disponibles),
                 suma(datos, PorCliente::enReparacion), suma(datos, PorCliente::descartados));
 
-        return excel.generar(new HojaExcel("Equipos por cliente", Map.of(),
+        return exportar(new TablaReporte("Equipos por cliente", Map.of(),
                 List.of("Cliente", "Total", "Asignados", "Disponibles", "En reparación", "Descartados"),
-                filas, totales));
+                filas, totales), formato);
     }
 
     public List<PorTecnico> porTecnico(LocalDate desde, LocalDate hasta) {
@@ -149,7 +164,7 @@ public class ReporteService {
                 .toList();
     }
 
-    public byte[] porTecnicoXlsx(LocalDate desde, LocalDate hasta) {
+    public byte[] exportarPorTecnico(LocalDate desde, LocalDate hasta, FormatoReporte formato) {
         List<PorTecnico> datos = porTecnico(desde, hasta);
         List<List<Object>> filas = datos.stream()
                 .map(t -> List.<Object>of(t.tecnico(), t.codigoActivo(), t.modelo(), t.cliente(),
@@ -159,9 +174,21 @@ public class ReporteService {
         filtros.put("Desde", String.valueOf(desde == null ? "últimos 30 días" : desde));
         filtros.put("Hasta", String.valueOf(hasta == null ? "hoy" : hasta));
 
-        return excel.generar(new HojaExcel("Entregas y devoluciones por técnico", filtros,
+        return exportar(new TablaReporte("Entregas y devoluciones por técnico", filtros,
                 List.of("Técnico", "Código", "Modelo", "Cliente", "Fecha asignación", "Fecha devolución", "Condición"),
-                filas, totalesEnPrimeraColumna("Total: " + datos.size())));
+                filas, totalesEnPrimeraColumna("Total: " + datos.size())), formato);
+    }
+
+    // ------------------------------------------------------ Lean Canvas
+
+    /**
+     * Cobro mensual estimado según el plan contratado (vista v_facturacion_estimada).
+     * No cuenta equipos descartados. Solo lo ve el Administrador.
+     */
+    public Facturacion facturacion() {
+        return inventarioDAO.facturacion(contexto.empresa())
+                .map(Facturacion::desde)
+                .orElseThrow(() -> new IllegalStateException("La empresa no tiene plan asignado"));
     }
 
     // -------------------------------------------------------------- helpers

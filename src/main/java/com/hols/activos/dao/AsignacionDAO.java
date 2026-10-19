@@ -18,7 +18,7 @@ public interface AsignacionDAO extends JpaRepository<Asignacion, Integer>, JpaSp
 
     /** Todo lo que necesita el acta de entrega en una sola consulta. */
     @EntityGraph(attributePaths = {"equipo", "equipo.modelo", "equipo.modelo.marca", "equipo.modelo.tipoEquipo",
-            "cliente", "colaborador", "tecnico"})
+            "cliente", "colaborador", "tecnico", "estadoDevolucion"})
     Optional<Asignacion> findParaActaByIdAsignacionAndEquipoIdEmpresaSoporte(Integer idAsignacion,
                                                                              Integer idEmpresaSoporte);
 

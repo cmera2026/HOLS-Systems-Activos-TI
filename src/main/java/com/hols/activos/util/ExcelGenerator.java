@@ -42,7 +42,7 @@ public class ExcelGenerator {
     private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final int ANCHO_MAXIMO = 60;
 
-    public byte[] generar(HojaExcel hoja) {
+    public byte[] generar(TablaReporte hoja) {
         try (XSSFWorkbook libro = new XSSFWorkbook(); ByteArrayOutputStream salida = new ByteArrayOutputStream()) {
             Estilos estilos = new Estilos(libro);
             Sheet sheet = libro.createSheet(nombreDeHoja(hoja.titulo()));
@@ -72,7 +72,7 @@ public class ExcelGenerator {
     }
 
     /** Título, fecha de generación y los filtros usados en las primeras filas. */
-    private int escribirCabecera(Sheet sheet, HojaExcel hoja, Estilos estilos) {
+    private int escribirCabecera(Sheet sheet, TablaReporte hoja, Estilos estilos) {
         int fila = 0;
         Cell titulo = sheet.createRow(fila++).createCell(0);
         titulo.setCellValue(hoja.titulo());
@@ -117,7 +117,7 @@ public class ExcelGenerator {
         }
     }
 
-    private void ajustarAnchos(Sheet sheet, HojaExcel hoja) {
+    private void ajustarAnchos(Sheet sheet, TablaReporte hoja) {
         for (int col = 0; col < hoja.columnas().size(); col++) {
             int maximo = hoja.columnas().get(col).length();
             for (List<Object> datos : hoja.filas()) {

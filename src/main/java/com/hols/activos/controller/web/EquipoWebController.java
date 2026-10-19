@@ -5,7 +5,9 @@ import com.hols.activos.constant.Permisos;
 import com.hols.activos.exception.NegocioException;
 import com.hols.activos.model.dto.ClienteDTO;
 import com.hols.activos.model.dto.EquipoDTO.Creado;
+import com.hols.activos.model.dto.EquipoDTO.Ficha;
 import com.hols.activos.model.dto.EquipoDTO.Resumen;
+import com.hols.activos.model.dto.EquipoEdicionForm;
 import com.hols.activos.model.dto.EquipoForm;
 import com.hols.activos.model.dto.PaginaRespuesta;
 import com.hols.activos.model.dto.ReporteDTO.Disponibilidad;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -135,6 +138,45 @@ public class EquipoWebController {
             }
             return formulario(model);
         }
+    }
+
+    // ------------------------------------------------------- edición de un equipo
+
+    // La edición acepta además observaciones; modelo y serie no se cambian
+    @InitBinder("edicion")
+    void camposEdicion(WebDataBinder binder) {
+        binder.setAllowedFields("idClientePropietario", "especificaciones", "fechaCompra", "costoCompra",
+                "fechaFinGarantia", "observaciones");
+    }
+
+    @GetMapping("/{id}/editar")
+    @PreAuthorize(Permisos.EQUIPO_EDITAR)
+    public String editar(@PathVariable Integer id, Model model) {
+        Ficha ficha = consultas.ficha(id);
+        model.addAttribute("edicion", EquipoEdicionForm.desde(ficha));
+        return formularioEdicion(model, ficha);
+    }
+
+    @PostMapping("/{id}")
+    @PreAuthorize(Permisos.EQUIPO_EDITAR)
+    public String actualizar(@PathVariable Integer id, @Valid @ModelAttribute("edicion") EquipoEdicionForm form,
+                             BindingResult resultado, Model model, RedirectAttributes flash) {
+        if (!resultado.hasErrors()) {
+            try {
+                service.editar(id, form.aEdicion());
+                flash.addFlashAttribute("exito", "Datos del equipo actualizados.");
+                return "redirect:/equipos/" + id;
+            } catch (NegocioException e) {
+                resultado.reject(e.getCodigo(), e.getMessage());
+            }
+        }
+        return formularioEdicion(model, consultas.ficha(id));
+    }
+
+    private String formularioEdicion(Model model, Ficha ficha) {
+        model.addAttribute("equipoActual", ficha);
+        model.addAttribute("clientes", clientes.listar().stream().filter(ClienteDTO.Item::activo).toList());
+        return "equipos/editar";
     }
 
     private String formulario(Model model) {

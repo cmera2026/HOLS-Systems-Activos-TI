@@ -38,6 +38,7 @@ public class EquipoService {
 
     private static final Logger log = LoggerFactory.getLogger(EquipoService.class);
     private static final String RECURSO = "Equipo";
+    public static final int STOCK_PROPIO = 0;
 
     private final EquipoDAO equipoDAO;
     private final ModeloDAO modeloDAO;
@@ -91,7 +92,9 @@ public class EquipoService {
         Equipo equipo = equipoPropio(idEquipo, usuario.idEmpresaSoporte());
 
         if (datos.idClientePropietario() != null) {
-            equipo.setClientePropietario(clientePropio(datos.idClientePropietario(), usuario.idEmpresaSoporte()));
+            // 0 = vuelve al stock propio de la empresa de soporte
+            equipo.setClientePropietario(datos.idClientePropietario() == STOCK_PROPIO ? null
+                    : clientePropio(datos.idClientePropietario(), usuario.idEmpresaSoporte()));
         }
         if (datos.especificaciones() != null) {
             equipo.setEspecificaciones(Textos.limpio(datos.especificaciones()));

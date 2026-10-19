@@ -8,6 +8,7 @@ import com.hols.activos.model.dto.ReporteDTO.Disponibilidad;
 import com.hols.activos.model.dto.ReporteDTO.DisponibilidadItem;
 import com.hols.activos.model.dto.ReporteDTO.FiltroInventario;
 import com.hols.activos.util.ExcelGenerator;
+import com.hols.activos.util.ReportePdfGenerator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,7 +35,7 @@ class ReporteServiceTest {
 
     @BeforeEach
     void preparar() {
-        service = new ReporteService(inventarioDAO, new ExcelGenerator(), contexto);
+        service = new ReporteService(inventarioDAO, new ExcelGenerator(), new ReportePdfGenerator(), contexto);
         lenient().when(contexto.empresa()).thenReturn(Datos.EMPRESA);
     }
 

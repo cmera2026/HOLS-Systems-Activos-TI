@@ -25,6 +25,9 @@ public final class Permisos {
     public static final String PERMISO_GESTIONAR = "hasAuthority('PERMISO_GESTIONAR')";
     public static final String AUDITORIA_VER = "hasAuthority('AUDITORIA_VER')";
 
+    /** Lo que no depende de un permiso sino del rol (ej. cobro mensual, solo Administrador). */
+    public static final String SOLO_ADMINISTRADOR = "hasAuthority('ROL_ADMINISTRADOR')";
+
     private Permisos() {
     }
 }

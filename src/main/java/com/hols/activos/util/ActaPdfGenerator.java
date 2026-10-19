@@ -62,23 +62,34 @@ public class ActaPdfGenerator {
             String serie,
             String especificaciones,
             String observaciones,
-            byte[] qrPng) {
+            byte[] qrPng,
+            DatosDevolucion devolucion) {
+
+        /** Sin datos de devolución es un acta de entrega. */
+        public boolean esDevolucion() {
+            return devolucion != null;
+        }
+    }
+
+    /** Lo que se agrega en el acta de devolución (CU-09). */
+    public record DatosDevolucion(OffsetDateTime fecha, String condicion, String observaciones, String recibidoPor) {
     }
 
     public byte[] generar(DatosActa datos) {
         ByteArrayOutputStream salida = new ByteArrayOutputStream();
         Document documento = new Document(PageSize.A4, 40, 40, 40, 40);
+        String titulo = datos.esDevolucion() ? "ACTA DE DEVOLUCIÓN DE EQUIPO" : "ACTA DE ENTREGA DE EQUIPO";
         try {
             PdfWriter.getInstance(documento, salida);
-            documento.addTitle("Acta de entrega " + datos.numero());
+            documento.addTitle((datos.esDevolucion() ? "Acta de devolución " : "Acta de entrega ") + datos.numero());
             documento.addCreator("Sistema Web de Activos TI");
             documento.open();
 
             documento.add(encabezado(datos));
-            documento.add(separado(new Paragraph("ACTA DE ENTREGA DE EQUIPO", TITULO), 14, 10));
+            documento.add(separado(new Paragraph(titulo, TITULO), 14, 10));
             documento.add(tablaEntrega(datos));
             documento.add(tablaEquipo(datos));
-            documento.add(condiciones(datos));
+            documento.add(datos.esDevolucion() ? estadoDevuelto(datos) : condiciones(datos));
             documento.add(bloqueQr(datos));
             documento.add(firmas(datos));
             documento.add(separado(new Paragraph("Documento generado por el Sistema Web de Activos TI · asignación n.º "
@@ -105,7 +116,8 @@ public class ActaPdfGenerator {
         PdfPCell numero = sinBorde();
         Paragraph codigo = new Paragraph(datos.numero(), NEGRITA);
         codigo.setAlignment(Element.ALIGN_RIGHT);
-        Paragraph fecha = new Paragraph(datos.fecha().atZoneSameInstant(ZONA_LIMA).format(FECHA_HORA), NORMAL);
+        OffsetDateTime cuando = datos.esDevolucion() ? datos.devolucion().fecha() : datos.fecha();
+        Paragraph fecha = new Paragraph(cuando.atZoneSameInstant(ZONA_LIMA).format(FECHA_HORA), NORMAL);
         fecha.setAlignment(Element.ALIGN_RIGHT);
         numero.addElement(codigo);
         numero.addElement(fecha);
@@ -118,10 +130,32 @@ public class ActaPdfGenerator {
         tabla.setWidthPercentage(100);
         tabla.setSpacingAfter(12);
         fila(tabla, "Cliente", datos.clienteRazonSocial() + " · RUC " + datos.clienteRuc());
-        fila(tabla, "Recibe", conGuion(datos.colaborador()));
+        fila(tabla, datos.esDevolucion() ? "Devuelve" : "Recibe", conGuion(datos.colaborador()));
         fila(tabla, "Ubicación", conGuion(datos.ubicacion()));
         fila(tabla, "Técnico responsable", datos.tecnico());
+        if (datos.esDevolucion()) {
+            fila(tabla, "Entregado el", datos.fecha().atZoneSameInstant(ZONA_LIMA).format(FECHA_HORA));
+        }
         return tabla;
+    }
+
+    private Paragraph estadoDevuelto(DatosActa datos) {
+        Paragraph bloque = new Paragraph();
+        Paragraph estado = new Paragraph();
+        estado.add(new Chunk("Estado en que se devuelve: ", NEGRITA));
+        estado.add(new Chunk(datos.devolucion().condicion(), NORMAL));
+        bloque.add(estado);
+        bloque.add(new Paragraph("Con esta acta se cierra la asignación del equipo. El estado indicado queda "
+                + "registrado en el historial del equipo.", NORMAL));
+        if (datos.devolucion().observaciones() != null) {
+            Paragraph obs = new Paragraph();
+            obs.add(new Chunk("Observaciones: ", NEGRITA));
+            obs.add(new Chunk(datos.devolucion().observaciones(), NORMAL));
+            obs.setSpacingBefore(6);
+            bloque.add(obs);
+        }
+        bloque.setSpacingAfter(14);
+        return bloque;
     }
 
     private PdfPTable tablaEquipo(DatosActa datos) {
@@ -184,8 +218,13 @@ public class ActaPdfGenerator {
     private PdfPTable firmas(DatosActa datos) {
         PdfPTable tabla = new PdfPTable(2);
         tabla.setWidthPercentage(100);
-        tabla.addCell(firma("Entregado por", datos.tecnico(), datos.empresaRazonSocial()));
-        tabla.addCell(firma("Recibido por", conGuion(datos.colaboradorNombre()), datos.clienteRazonSocial()));
+        if (datos.esDevolucion()) {
+            tabla.addCell(firma("Devuelto por", conGuion(datos.colaboradorNombre()), datos.clienteRazonSocial()));
+            tabla.addCell(firma("Recibido por", datos.devolucion().recibidoPor(), datos.empresaRazonSocial()));
+        } else {
+            tabla.addCell(firma("Entregado por", datos.tecnico(), datos.empresaRazonSocial()));
+            tabla.addCell(firma("Recibido por", conGuion(datos.colaboradorNombre()), datos.clienteRazonSocial()));
+        }
         return tabla;
     }
 

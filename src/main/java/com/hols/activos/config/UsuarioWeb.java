@@ -7,6 +7,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.io.Serial;
 import java.util.Collection;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Usuario guardado en la sesión web. Además de lo que pide Spring Security
@@ -29,9 +30,14 @@ public record UsuarioWeb(
     @Serial
     private static final long serialVersionUID = 1L;
 
+    public static final String PREFIJO_ROL = "ROL_";
+
+    /** Los permisos del rol más el propio rol (ROL_ADMINISTRADOR...) para lo que es exclusivo de un rol. */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return permisos.stream().map(SimpleGrantedAuthority::new).toList();
+        return Stream.concat(permisos.stream(), Stream.of(PREFIJO_ROL + rol))
+                .map(SimpleGrantedAuthority::new)
+                .toList();
     }
 
     @Override

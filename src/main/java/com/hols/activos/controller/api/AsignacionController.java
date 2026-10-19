@@ -73,7 +73,17 @@ public class AsignacionController {
     @PreAuthorize(Permisos.ACTA_GENERAR)
     public ResponseEntity<byte[]> acta(@PathVariable Integer id,
                                        @RequestParam(defaultValue = "false") boolean guardar) {
-        ActaPdf acta = actaService.generar(id, guardar);
+        return pdf(actaService.generar(id, guardar));
+    }
+
+    @GetMapping(value = "/{id}/acta-devolucion.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    @PreAuthorize(Permisos.ACTA_GENERAR)
+    public ResponseEntity<byte[]> actaDevolucion(@PathVariable Integer id,
+                                                 @RequestParam(defaultValue = "false") boolean guardar) {
+        return pdf(actaService.generarDevolucion(id, guardar));
+    }
+
+    private static ResponseEntity<byte[]> pdf(ActaPdf acta) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.inline().filename(acta.numero() + ".pdf").build().toString())

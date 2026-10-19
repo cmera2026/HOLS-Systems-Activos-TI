@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Clientes')}"></head>
+<body>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: menu('clientes')}"></aside>
+
+    <div>
+        <header th:replace="~{fragments/layout :: barraMovil}"></header>
+
+        <main class="contenido">
+            <div class="encabezado">
+                <div class="encabezado-titulo">
+                    <h1>Clientes</h1>
+                    <p>Empresas a las que se entregan equipos · no se borran, se desactivan</p>
+                </div>
+                <a class="boton" th:href="@{/clientes/nuevo}">+ Nuevo cliente</a>
+            </div>
+
+            <section class="card">
+                <div class="tabla-contenedor">
+                    <table class="tabla">
+                        <thead>
+                        <tr>
+                            <th scope="col">Razón social</th>
+                            <th scope="col">RUC</th>
+                            <th scope="col">Contacto</th>
+                            <th scope="col">Teléfono</th>
+                            <th scope="col">Estado</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${clientes}">
+                            <td><a th:href="@{/clientes/{id}(id=${c.idCliente})}" th:text="${c.razonSocial}">Cliente</a></td>
+                            <td class="mono texto-chico" th:text="${c.ruc}">20100000011</td>
+                            <td>
+                                <span th:text="${c.contactoNombre} ?: '—'">Contacto</span>
+                                <div class="suave texto-chico" th:if="${c.contactoEmail}" th:text="${c.contactoEmail}"></div>
+                            </td>
+                            <td class="medio" th:text="${c.telefono} ?: '—'">—</td>
+                            <td>
+                                <span th:if="${c.activo}" class="pill pill-disponible">Activo</span>
+                                <span th:unless="${c.activo}" class="pill pill-descartado">Inactivo</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(clientes)}">
+                            <td colspan="5" class="vacio">Todavía no hay clientes registrados.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

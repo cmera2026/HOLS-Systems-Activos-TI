@@ -4,7 +4,8 @@ import com.hols.activos.exception.ReglaNegocioException;
 
 public enum FormatoReporte {
     JSON,
-    XLSX;
+    XLSX,
+    PDF;
 
     public static FormatoReporte desde(String valor) {
         if (valor == null || valor.isBlank()) {
@@ -14,7 +15,7 @@ public enum FormatoReporte {
             return valueOf(valor.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new ReglaNegocioException(CodigoError.FORMATO_NO_SOPORTADO,
-                    "Formato '" + valor + "' no soportado. Use json o xlsx.");
+                    "Formato '" + valor + "' no soportado. Use json, xlsx o pdf.");
         }
     }
 }

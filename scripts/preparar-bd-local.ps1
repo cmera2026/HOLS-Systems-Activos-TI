@@ -2,8 +2,9 @@
 #  Prepara la BD local para desarrollo (PostgreSQL 16 o superior)
 #
 #  1. Crea la BD hols_activos si no existe
-#  2. Ejecuta database/HS_BD_01_esquema.sql y HS_BD_02_datos_prueba.sql
-#  3. Crea el archivo .env que lee la aplicacion (si no existe)
+#  2. Ejecuta los scripts de database/: 01 esquema, 02 datos de prueba,
+#     04 clientes de ejemplo y 03 usuario hols_app (minimo privilegio)
+#  3. Crea el archivo .env que lee la aplicacion, conectada como hols_app
 #
 #  Uso (desde la carpeta del proyecto):
 #     powershell -ExecutionPolicy Bypass -File scripts\preparar-bd-local.ps1
@@ -28,6 +29,13 @@ function Buscar-Psql {
         Sort-Object { [int]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
     if ($instalado) { return $instalado.FullName }
     throw "No se encontro psql. Instale PostgreSQL o agreguelo al PATH."
+}
+
+function Nueva-Clave([int]$bytes) {
+    $aleatorio = New-Object byte[] $bytes
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($aleatorio)
+    # Sin + / = para que no den problemas en la URL ni en el .env
+    return ([Convert]::ToBase64String($aleatorio) -replace '[+/=]', 'x')
 }
 
 function Ejecutar-Psql([string]$bd, [string[]]$argumentos) {
@@ -62,22 +70,29 @@ try {
     Ejecutar-Psql $BaseDatos @("-q", "-f", (Join-Path $proyecto "database\HS_BD_01_esquema.sql"))
     Write-Host "Cargando datos de prueba (02)..."
     Ejecutar-Psql $BaseDatos @("-q", "-f", (Join-Path $proyecto "database\HS_BD_02_datos_prueba.sql"))
+    Write-Host "Cargando clientes de ejemplo (04)..."
+    Ejecutar-Psql $BaseDatos @("-q", "-f", (Join-Path $proyecto "database\HS_BD_04_clientes_ejemplo.sql"))
+
+    # La app se conecta con hols_app (minimo privilegio), nunca con el superusuario
+    Write-Host "Creando el usuario de la aplicacion hols_app (03)..."
+    $claveApp = Nueva-Clave 18
+    Ejecutar-Psql $BaseDatos @("-q", "-v", "clave=$claveApp", "-f", (Join-Path $proyecto "database\HS_BD_03_usuario_app.sql"))
 
     $archivoEnv = Join-Path $proyecto ".env"
     if (Test-Path $archivoEnv) {
-        Write-Host ".env ya existe; no se modifica."
+        Write-Host ".env ya existe; se actualiza solo el usuario y la clave de la BD."
+        (Get-Content $archivoEnv) -replace '^DATABASE_USER=.*', 'DATABASE_USER=hols_app' `
+            -replace '^DATABASE_PASSWORD=.*', "DATABASE_PASSWORD=$claveApp" | Set-Content $archivoEnv -Encoding ASCII
     } else {
-        $bytes = New-Object byte[] 36
-        [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-        $secretoJwt = [Convert]::ToBase64String($bytes)
         @(
             "# Configuracion local (no se sube al repositorio)",
             "DATABASE_URL=jdbc:postgresql://${Servidor}:${Puerto}/${BaseDatos}",
-            "DATABASE_USER=$Usuario",
-            "DATABASE_PASSWORD=$clave",
-            "JWT_SECRET=$secretoJwt",
+            "DATABASE_USER=hols_app",
+            "DATABASE_PASSWORD=$claveApp",
+            "JWT_SECRET=$(Nueva-Clave 36)",
             "STORAGE_TIPO=local",
-            "STORAGE_DIR=./almacenamiento"
+            "STORAGE_DIR=./almacenamiento",
+            "QR_BASE_URL=http://localhost:8080/q/"
         ) | Set-Content -Path $archivoEnv -Encoding ASCII
         Write-Host "Se creo .env con la conexion local."
     }

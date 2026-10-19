@@ -59,7 +59,7 @@ class ArchivosYPdfTest {
                 "Pedro Salazar Vega · DNI/CE 70000002 · Jefe de almacén", "Pedro Salazar Vega",
                 "Almacén Callao", "Kevin Huerta", "EQ-000002", "HP ProBook 450 G10 (Laptop)", "HP450-0002",
                 "i7-1355U, 16 GB RAM, 1 TB SSD", "Reemplazo de laptop por renovación.",
-                new QrGenerator().png(URL_QR, 300));
+                new QrGenerator().png(URL_QR, 300), null);
 
         byte[] pdf = new ActaPdfGenerator().generar(datos);
 
@@ -72,6 +72,44 @@ class ArchivosYPdfTest {
         assertTrue(texto.contains("EQ-000002"), texto);
         assertTrue(texto.contains("30/09/2026 10:00"), texto);
         assertTrue(texto.contains("Kevin Huerta"), texto);
+    }
+
+    @Test
+    void elActaDeDevolucionCambiaTituloYFirmas() throws Exception {
+        DatosActa datos = new DatosActa("AD-2026-0007", OffsetDateTime.parse("2026-09-01T09:00:00-05:00"), 7,
+                "HOLS SYSTEMS PERÚ S.A.C.", "20600000001", "contacto@hols.test",
+                "Distribuidora Norte S.A.C.", "20100000011", "Pedro Salazar Vega", "Pedro Salazar Vega",
+                "Almacén Callao", "Kevin Huerta", "EQ-000002", "HP ProBook 450 G10 (Laptop)", "HP450-0002",
+                null, null, new QrGenerator().png(URL_QR, 300),
+                new ActaPdfGenerator.DatosDevolucion(OffsetDateTime.parse("2026-09-20T17:00:00-05:00"),
+                        "En reparación", "Pantalla rota", "Kevin Huerta"));
+
+        PdfReader lector = new PdfReader(new ActaPdfGenerator().generar(datos));
+        String texto = new PdfTextExtractor(lector).getTextFromPage(1);
+        lector.close();
+        assertTrue(texto.contains("ACTA DE DEVOLUCIÓN DE EQUIPO"), texto);
+        assertTrue(texto.contains("AD-2026-0007"), texto);
+        assertTrue(texto.contains("En reparación"), texto);
+        assertTrue(texto.contains("Devuelto por"), texto);
+        assertTrue(texto.contains("20/09/2026 17:00"), texto);
+    }
+
+    @Test
+    void elReportePdfTieneTituloFiltrosYFilas() throws Exception {
+        TablaReporte tabla = new TablaReporte("Equipos por cliente", java.util.Map.of("Estado", "ASIGNADO"),
+                java.util.List.of("Cliente", "Total"),
+                java.util.List.of(java.util.List.of("Yaku Travel S.A.C.", 3L)),
+                java.util.List.of("TOTAL", 3L));
+
+        byte[] pdf = new ReportePdfGenerator().generar(tabla);
+
+        PdfReader lector = new PdfReader(pdf);
+        String texto = new PdfTextExtractor(lector).getTextFromPage(1);
+        lector.close();
+        assertTrue(texto.contains("Equipos por cliente"), texto);
+        assertTrue(texto.contains("Estado: ASIGNADO"), texto);
+        assertTrue(texto.contains("Yaku Travel S.A.C."), texto);
+        assertTrue(texto.contains("TOTAL"), texto);
     }
 
     @Test

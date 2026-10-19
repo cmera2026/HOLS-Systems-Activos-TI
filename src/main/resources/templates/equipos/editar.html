@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Editar ' + ${equipoActual.codigoActivo})}"></head>
+<body>
+
+<div class="app">
+    <aside th:replace="~{fragments/layout :: menu('equipos')}"></aside>
+
+    <div>
+        <header th:replace="~{fragments/layout :: barraMovil}"></header>
+
+        <main class="contenido contenido-angosto">
+            <nav class="migas" aria-label="Ruta">
+                <a th:href="@{/equipos}">Equipos</a> /
+                <a th:href="@{/equipos/{id}(id=${equipoActual.idEquipo})}" th:text="${equipoActual.codigoActivo}">EQ</a>
+                / Editar
+            </nav>
+            <h1>Editar equipo</h1>
+
+            <section class="card card-cuerpo equipo-elegido">
+                <div>
+                    <strong th:text="${equipoActual.marca} + ' ' + ${equipoActual.modelo}">Dell Latitude 5440</strong>
+                    <p class="medio texto-chico">
+                        <span class="mono" th:text="${equipoActual.codigoActivo}">EQ-000001</span>
+                        <th:block th:if="${equipoActual.numeroSerie}">· Serie
+                            <span class="mono" th:text="${equipoActual.numeroSerie}">serie</span></th:block>
+                    </p>
+                </div>
+                <span th:class="${@fmt.claseEstado(equipoActual.estado)}" th:text="${@fmt.estado(equipoActual.estado)}">
+                    Disponible</span>
+            </section>
+            <p class="suave texto-chico">El modelo y la serie no se cambian: identifican al equipo. El estado se cambia
+                desde la ficha y queda en el historial.</p>
+
+            <form class="card card-cuerpo formulario" th:object="${edicion}" method="post" novalidate
+                  th:action="@{/equipos/{id}(id=${equipoActual.idEquipo})}">
+                <div class="aviso aviso-error" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                    <span th:each="err : ${#fields.globalErrors()}" th:text="${err}">Error</span>
+                </div>
+
+                <div class="campo campo-ancho">
+                    <label for="idClientePropietario">Cliente propietario</label>
+                    <select th:field="*{idClientePropietario}" class="select">
+                        <option value="0">Stock propio</option>
+                        <option th:each="c : ${clientes}" th:value="${c.idCliente}" th:text="${c.razonSocial}">Cliente</option>
+                    </select>
+                </div>
+                <div class="campo campo-ancho">
+                    <label for="especificaciones">Especificaciones</label>
+                    <textarea th:field="*{especificaciones}" class="input area" rows="3" maxlength="2000"></textarea>
+                </div>
+                <div class="campo">
+                    <label for="fechaCompra">Fecha de compra</label>
+                    <input th:field="*{fechaCompra}" type="date" class="input" th:errorclass="con-error">
+                    <span class="error-campo" th:if="${#fields.hasErrors('fechaCompra')}" th:errors="*{fechaCompra}">Error</span>
+                </div>
+                <div class="campo">
+                    <label for="costoCompra">Costo (S/)</label>
+                    <input th:field="*{costoCompra}" type="number" min="0" step="0.01" class="input"
+                           th:errorclass="con-error">
+                    <span class="error-campo" th:if="${#fields.hasErrors('costoCompra')}" th:errors="*{costoCompra}">Error</span>
+                </div>
+                <div class="campo">
+                    <label for="fechaFinGarantia">Garantía hasta</label>
+                    <input th:field="*{fechaFinGarantia}" type="date" class="input" th:errorclass="con-error">
+                    <span class="error-campo" th:if="${#fields.hasErrors('fechaFinGarantia')}"
+                          th:errors="*{fechaFinGarantia}">Error</span>
+                </div>
+                <div class="campo campo-ancho">
+                    <label for="observaciones">Observaciones</label>
+                    <textarea th:field="*{observaciones}" class="input area" rows="3" maxlength="2000"></textarea>
+                    <span class="error-campo" th:if="${#fields.hasErrors('observaciones')}" th:errors="*{observaciones}">Error</span>
+                </div>
+
+                <div class="acciones campo-ancho">
+                    <a class="boton boton-secundario" th:href="@{/equipos/{id}(id=${equipoActual.idEquipo})}">Cancelar</a>
+                    <button type="submit" class="boton">Guardar cambios</button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: toasts}"></div>
+</body>
+</html>

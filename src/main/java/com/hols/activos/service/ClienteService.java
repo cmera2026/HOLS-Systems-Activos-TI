@@ -151,6 +151,19 @@ public class ClienteService {
         return ColaboradorItem.desde(guardado);
     }
 
+    /** Los colaboradores tampoco se borran: un colaborador que dejó la empresa se desactiva. */
+    public ColaboradorItem cambiarEstadoColaborador(Integer idCliente, Integer idColaborador, boolean activo) {
+        UsuarioActual usuario = contexto.paraEscritura();
+        clientePropio(idCliente, usuario.idEmpresaSoporte());
+        Colaborador colaborador = colaboradorDAO.findByIdColaboradorAndClienteIdCliente(idColaborador, idCliente)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Colaborador", idColaborador));
+        colaborador.setActivo(activo);
+        colaboradorDAO.saveAndFlush(colaborador);
+        log.info("Colaborador {} {} por el usuario {}", idColaborador, activo ? "activado" : "desactivado",
+                usuario.idUsuario());
+        return ColaboradorItem.desde(colaborador);
+    }
+
     private EmpresaCliente clientePropio(Integer idCliente, Integer empresa) {
         return clienteDAO.findByIdClienteAndIdEmpresaSoporte(idCliente, empresa)
                 .orElseThrow(() -> new RecursoNoEncontradoException(RECURSO, idCliente));
