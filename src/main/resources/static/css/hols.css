@@ -79,14 +79,14 @@ input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 2px 
 .empresa-actual strong { font-size: 14px; }
 
 .nav { display: flex; flex-direction: column; gap: 4px; flex-grow: 1; overflow-y: auto; }
-.nav a, .nav span {
+.nav > a, .nav > span {
     display: flex; align-items: center; gap: 12px;
     height: 44px; padding: 0 14px; border-radius: var(--radio);
     font-size: 15px; color: var(--menu-texto); text-decoration: none;
 }
 .nav a:hover { background: var(--menu-hover); color: #FFFFFF; }
 .nav a[aria-current="page"] { background: var(--fondo); color: var(--primario-oscuro); font-weight: 600; }
-.nav span[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.nav > span[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 
 .perfil { display: flex; align-items: center; gap: 10px; padding: 12px 8px 0; border-top: 1px solid var(--menu-borde); }
 .avatar {
@@ -161,6 +161,8 @@ input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 2px 
 .punto-descartado { background: var(--descartado); }
 
 .filtros { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+/* Un formulario de filtros dentro de una tarjeta va en fila, no en columna */
+.card-cuerpo.filtros { flex-direction: row; }
 .filtros .buscador { min-width: 240px; }
 .filtros .select { max-width: 220px; }
 .resultados { margin-left: auto; }
@@ -333,6 +335,7 @@ legend { padding: 0 4px; }
 .fila-activa { background: var(--info-fondo); }
 .tabla-compacta td, .tabla-compacta th { padding: 8px 12px; font-size: 13px; }
 .tabla-compacta td.mono { white-space: normal; word-break: break-word; }
+.tabla-compacta td:first-child { white-space: nowrap; word-break: normal; }
 .cambiado td { background: var(--reparacion-fondo); }
 
 @media (max-width: 1200px) {

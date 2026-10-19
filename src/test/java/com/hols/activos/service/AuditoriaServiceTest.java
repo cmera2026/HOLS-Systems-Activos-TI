@@ -54,10 +54,12 @@ class AuditoriaServiceTest {
                 mapa("id_equipo", 3, "fecha_devolucion", null, "ubicacion", "Almacén"),
                 mapa("id_equipo", 3, "fecha_devolucion", "2026-09-20T17:00:00-05:00", "ubicacion", "Almacén"));
 
+        // El campo que cambió sale primero; los demás quedan como contexto
         assertEquals(3, cambios.size());
-        assertFalse(cambios.get(0).cambio());
-        assertTrue(cambios.get(1).cambio());
-        assertEquals("null", cambios.get(1).antes());
+        assertEquals("fecha_devolucion", cambios.get(0).campo());
+        assertTrue(cambios.get(0).cambio());
+        assertEquals("null", cambios.get(0).antes());
+        assertFalse(cambios.get(1).cambio());
         assertFalse(cambios.get(2).cambio());
     }
 

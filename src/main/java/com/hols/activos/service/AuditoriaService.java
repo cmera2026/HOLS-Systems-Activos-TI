@@ -22,6 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -98,6 +99,8 @@ public class AuditoriaService {
             boolean cambio = !antes.isEmpty() && !despues.isEmpty() && !Objects.equals(valorAntes, valorDespues);
             cambios.add(new Cambio(campo, valorAntes, valorDespues, cambio));
         }
+        // Lo que cambió va primero; lo demás queda como contexto
+        cambios.sort(Comparator.comparing(Cambio::cambio).reversed());
         return cambios;
     }
 

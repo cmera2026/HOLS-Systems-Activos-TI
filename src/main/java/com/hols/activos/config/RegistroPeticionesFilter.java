@@ -49,8 +49,11 @@ public class RegistroPeticionesFilter extends OncePerRequestFilter {
         }
     }
 
+    /** Se registran las páginas y la API; los archivos estáticos solo harían ruido. */
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith("/api/");
+        String ruta = request.getRequestURI();
+        return ruta.startsWith("/css/") || ruta.startsWith("/js/") || ruta.startsWith("/img/")
+                || ruta.equals("/favicon.svg");
     }
 }

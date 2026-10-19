@@ -182,7 +182,7 @@ public class ActaPdfGenerator {
         bloque.add(new Paragraph("Condiciones", NEGRITA));
         bloque.add(new Paragraph("El colaborador recibe el equipo en buen estado, con sus accesorios, y se "
                 + "compromete a usarlo solo para fines laborales y a devolverlo cuando la empresa lo solicite. "
-                + "Cualquier falla debe reportarse a " + datos.empresaRazonSocial() + ".", NORMAL));
+                + "Cualquier falla debe reportarse a " + conPunto(datos.empresaRazonSocial()), NORMAL));
         if (datos.observaciones() != null) {
             Paragraph obs = new Paragraph();
             obs.add(new Chunk("Observaciones: ", NEGRITA));
@@ -259,6 +259,11 @@ public class ActaPdfGenerator {
         parrafo.setSpacingBefore(antes);
         parrafo.setSpacingAfter(despues);
         return parrafo;
+    }
+
+    /** "S.A.C." ya termina en punto: no se agrega otro al cerrar la oración. */
+    private static String conPunto(String texto) {
+        return texto.endsWith(".") ? texto : texto + ".";
     }
 
     private static String conGuion(String valor) {
