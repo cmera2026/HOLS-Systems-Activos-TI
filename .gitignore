@@ -36,3 +36,5 @@ build/
 .env
 logs/
 almacenamiento/
+# Presentaciones y videos: pesan mucho y no son código
+presentacion/
