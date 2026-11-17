@@ -3,6 +3,34 @@
 (function () {
     "use strict";
 
+    // PWA: registra el service worker (solo funciona en HTTPS o en localhost)
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+            navigator.serviceWorker.register("/sw.js").catch(function () { /* sin PWA, la web sigue igual */ });
+        });
+    }
+
+    // Botón "Instalar app": el navegador avisa cuando la PWA se puede instalar
+    var instalacion = null;
+    window.addEventListener("beforeinstallprompt", function (evento) {
+        evento.preventDefault();
+        instalacion = evento;
+        document.querySelectorAll("[data-instalar-app]").forEach(function (b) { b.hidden = false; });
+    });
+    document.querySelectorAll("[data-instalar-app]").forEach(function (boton) {
+        boton.addEventListener("click", function () {
+            if (!instalacion) { return; }
+            instalacion.prompt();
+            instalacion.userChoice.finally(function () {
+                instalacion = null;
+                boton.hidden = true;
+            });
+        });
+    });
+    window.addEventListener("appinstalled", function () {
+        document.querySelectorAll("[data-instalar-app]").forEach(function (b) { b.hidden = true; });
+    });
+
     // Menú lateral en celulares
     document.querySelectorAll("[data-abrir-menu]").forEach(function (boton) {
         boton.addEventListener("click", function () {

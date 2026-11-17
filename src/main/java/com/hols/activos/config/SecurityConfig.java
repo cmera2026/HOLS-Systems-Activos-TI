@@ -99,6 +99,8 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/css/**", "/js/**", "/img/**", "/favicon.svg", "/error").permitAll()
+                        // PWA: el celular los descarga antes de iniciar sesión (no tienen datos)
+                        .requestMatchers("/manifest.json", "/sw.js", "/offline.html").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")
