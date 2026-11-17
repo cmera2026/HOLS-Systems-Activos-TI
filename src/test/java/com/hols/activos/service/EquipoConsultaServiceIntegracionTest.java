@@ -119,6 +119,21 @@ class EquipoConsultaServiceIntegracionTest {
     }
 
     @Test
+    @DisplayName("A05 · Inyección SQL en el buscador: ' OR '1'='1 no trae equipos de más")
+    void cuandoBuscaConInyeccionSql_noDebeTraerDatosDeMas() {
+        // WHEN: el clásico ataque que en un SQL concatenado devolvería todas las filas
+        PaginaRespuesta<Resumen> or = service.buscar("' OR '1'='1", null, null, null, 1);
+        PaginaRespuesta<Resumen> comentario = service.buscar("x' OR 1=1 --", null, null, null, 1);
+        PaginaRespuesta<Resumen> drop = service.buscar("'; DROP TABLE equipo; --", null, null, null, 1);
+
+        // THEN: se buscó como texto literal: ningún equipo coincide y la tabla sigue intacta
+        assertThat(or.total()).isZero();
+        assertThat(comentario.total()).isZero();
+        assertThat(drop.total()).isZero();
+        assertThat(service.buscar(null, null, null, null, 1).total()).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Un estado que no existe debe dar error de datos inválidos")
     void cuandoElEstadoNoExiste_debeLanzarExcepcion() {
         // WHEN + THEN

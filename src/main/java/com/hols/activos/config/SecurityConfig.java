@@ -5,6 +5,7 @@ import com.hols.activos.constant.ApiRutas;
 import com.hols.activos.constant.CodigoError;
 import com.hols.activos.model.dto.ErrorRespuesta;
 import com.hols.activos.service.AuthService;
+import com.hols.activos.service.IntentosLoginService;
 import com.hols.activos.util.IpCliente;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.ObjectProvider;
@@ -23,10 +24,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.web.cors.CorsConfiguration;
@@ -89,7 +94,8 @@ public class SecurityConfig {
      */
     @Bean
     @Order(2)
-    SecurityFilterChain filtrosWeb(HttpSecurity http, ObjectProvider<AuthService> authService) throws Exception {
+    SecurityFilterChain filtrosWeb(HttpSecurity http, ObjectProvider<AuthService> authService,
+                                   ObjectProvider<IntentosLoginService> intentos) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/css/**", "/js/**", "/img/**", "/favicon.svg", "/error").permitAll()
@@ -98,9 +104,8 @@ public class SecurityConfig {
                         .loginPage("/login")
                         .usernameParameter("email")
                         .passwordParameter("password")
-                        .successHandler(alEntrar(authService))
-                        .failureHandler((req, res, ex) -> res.sendRedirect(req.getContextPath()
-                                + (ex instanceof DisabledException ? "/login?inactivo" : "/login?error")))
+                        .successHandler(alEntrar(authService, intentos))
+                        .failureHandler(alFallar(intentos))
                         .permitAll())
                 .logout(salida -> salida
                         .logoutUrl("/logout")
@@ -115,16 +120,41 @@ public class SecurityConfig {
         return http.build();
     }
 
-    private static AuthenticationSuccessHandler alEntrar(ObjectProvider<AuthService> authService) {
+    private static AuthenticationSuccessHandler alEntrar(ObjectProvider<AuthService> authService,
+                                                         ObjectProvider<IntentosLoginService> intentos) {
         SavedRequestAwareAuthenticationSuccessHandler destino = new SavedRequestAwareAuthenticationSuccessHandler();
         destino.setDefaultTargetUrl("/");
         return (req, res, auth) -> {
+            intentos.ifAvailable(i -> i.registrarExito(auth.getName()));
             if (auth.getPrincipal() instanceof UsuarioWeb u) {
                 authService.getObject().registrarAccesoWeb(u.idUsuario(), u.idEmpresaSoporte(), "LOGIN",
                         IpCliente.de(req));
             }
             destino.onAuthenticationSuccess(req, res, auth);
         };
+    }
+
+    /** Contraseña mala: suma un intento fallido. Correo bloqueado: aviso propio en el login. */
+    private static AuthenticationFailureHandler alFallar(ObjectProvider<IntentosLoginService> intentos) {
+        return (req, res, ex) -> {
+            String destino;
+            if (esBloqueo(ex)) {
+                destino = "/login?bloqueado";
+            } else if (ex instanceof DisabledException) {
+                destino = "/login?inactivo";
+            } else {
+                if (ex instanceof BadCredentialsException) {
+                    intentos.ifAvailable(i -> i.registrarFallo(req.getParameter("email"), IpCliente.de(req)));
+                }
+                destino = "/login?error";
+            }
+            res.sendRedirect(req.getContextPath() + destino);
+        };
+    }
+
+    // Spring envuelve lo que lanza el UserDetailsService, por eso se mira también la causa
+    private static boolean esBloqueo(AuthenticationException ex) {
+        return ex instanceof LockedException || ex.getCause() instanceof LockedException;
     }
 
     @Bean

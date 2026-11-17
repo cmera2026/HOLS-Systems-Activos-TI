@@ -11,6 +11,7 @@ public final class CodigoError {
     public static final String NO_AUTENTICADO = "NO_AUTENTICADO";
     public static final String CREDENCIALES_INVALIDAS = "CREDENCIALES_INVALIDAS";
     public static final String USUARIO_INACTIVO = "USUARIO_INACTIVO";
+    public static final String CUENTA_BLOQUEADA = "CUENTA_BLOQUEADA";
     public static final String SIN_PERMISO = "SIN_PERMISO";
     public static final String DUPLICADO = "DUPLICADO";
     public static final String SERIE_DUPLICADA = "SERIE_DUPLICADA";

@@ -8,6 +8,7 @@ import com.hols.activos.dao.EmpresaSoporteDAO;
 import com.hols.activos.dao.SesionBdDAO;
 import com.hols.activos.dao.UsuarioDAO;
 import com.hols.activos.exception.CredencialesInvalidasException;
+import com.hols.activos.exception.CuentaBloqueadaException;
 import com.hols.activos.model.EmpresaSoporte;
 import com.hols.activos.model.Usuario;
 import com.hols.activos.model.dto.AuthDTO.Empresa;
@@ -43,6 +44,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final ContextoOperacion contexto;
+    private final IntentosLoginService intentos;
 
     // Hash de relleno: con un correo inexistente bcrypt igual trabaja y la
     // respuesta tarda lo mismo, así no se puede adivinar qué correos existen
@@ -50,7 +52,7 @@ public class AuthService {
 
     public AuthService(UsuarioDAO usuarioDAO, EmpresaSoporteDAO empresaDAO, AuditoriaDAO auditoriaDAO,
                        SesionBdDAO sesionBd, PasswordEncoder passwordEncoder, JwtService jwtService,
-                       ContextoOperacion contexto) {
+                       ContextoOperacion contexto, IntentosLoginService intentos) {
         this.usuarioDAO = usuarioDAO;
         this.empresaDAO = empresaDAO;
         this.auditoriaDAO = auditoriaDAO;
@@ -58,18 +60,29 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.contexto = contexto;
+        this.intentos = intentos;
         this.hashDeRelleno = passwordEncoder.encode("relleno-para-tiempo-constante");
     }
 
     public Sesion login(Login credenciales, String ip) {
-        Usuario usuario = usuarioDAO.buscarParaLogin(credenciales.email().trim()).orElse(null);
+        String email = credenciales.email().trim();
+        // Bloqueado por fuerza bruta: ni se revisa la contraseña (aunque sea la correcta)
+        intentos.bloqueoRestante(email).ifPresent(resta -> {
+            long minutos = Math.max(1, (resta.toSeconds() + 59) / 60);
+            log.warn("Login rechazado: {} sigue bloqueado {} min más (desde {})", email, minutos, ip);
+            throw new CuentaBloqueadaException(CodigoError.CUENTA_BLOQUEADA, mensajeBloqueo(minutos), minutos);
+        });
+
+        Usuario usuario = usuarioDAO.buscarParaLogin(email).orElse(null);
         String hash = usuario == null ? hashDeRelleno : usuario.getPasswordHash();
         boolean claveCorrecta = passwordEncoder.matches(credenciales.password(), hash);
 
         if (usuario == null || !claveCorrecta) {
-            log.warn("Login fallido para {} desde {}", credenciales.email(), ip);
+            log.warn("Login fallido para {} desde {}", email, ip);
+            intentos.registrarFallo(email, ip);
             throw new CredencialesInvalidasException(CodigoError.CREDENCIALES_INVALIDAS, MENSAJE_CREDENCIALES);
         }
+        intentos.registrarExito(email);
         if (!usuario.isActivo()) {
             log.warn("Login de usuario inactivo {} desde {}", usuario.getIdUsuario(), ip);
             throw new CredencialesInvalidasException(CodigoError.USUARIO_INACTIVO, MENSAJE_INACTIVO);
@@ -110,6 +123,11 @@ public class AuthService {
         UsuarioActual actual = contexto.paraEscritura();
         auditoriaDAO.registrarAcceso(actual.idEmpresaSoporte(), actual.idUsuario(), "LOGOUT", actual.ip());
         log.info("Logout del usuario {}", actual.idUsuario());
+    }
+
+    static String mensajeBloqueo(long minutos) {
+        return "Demasiados intentos fallidos. Por seguridad, intente de nuevo en " + minutos
+                + (minutos == 1 ? " minuto." : " minutos.");
     }
 
     private Sesion sesionDe(Usuario usuario) {
