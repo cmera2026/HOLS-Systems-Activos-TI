@@ -239,6 +239,10 @@
 				<version>12.1.0</version>
 				<configuration>
 					<failBuildOnCVSS>7</failBuildOnCVSS>
+					<!-- Falsos positivos revisados a mano, cada uno con su justificación -->
+					<suppressionFiles>
+						<suppressionFile>dependency-check-suppressions.xml</suppressionFile>
+					</suppressionFiles>
 					<formats>
 						<format>HTML</format>
 						<format>JSON</format>
