@@ -86,6 +86,15 @@ Abrir http://localhost:8080. Si el puerto 8080 está ocupado:
 $env:PORT=8081; .\mvnw spring-boot:run
 ```
 
+Con HTTPS en local (certificado propio, ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md)):
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts\crear-certificado-local.ps1
+$env:SPRING_PROFILES_ACTIVE="https"; .\mvnw spring-boot:run
+```
+
+y abrir https://localhost:8443.
+
 **3. Pruebas**
 
 ```bash

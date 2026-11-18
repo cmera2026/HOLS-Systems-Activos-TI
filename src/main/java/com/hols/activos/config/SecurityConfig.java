@@ -18,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,6 +32,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
@@ -53,11 +55,15 @@ public class SecurityConfig {
 
     private static final int COSTO_BCRYPT = 10;
 
-    // Scripts solo desde el propio servidor (nada en línea): es lo que frena un XSS.
-    // Los estilos en línea se permiten por las barras de ancho variable del panel.
+    // Scripts y estilos solo desde el propio servidor (nada en línea): es lo que frena un XSS.
+    // Las barras de ancho variable reciben su ancho desde app.js (data-ancho), no con style="".
     private static final String CSP = "default-src 'self'; script-src 'self'; "
-            + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+            + "style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
             + "img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; form-action 'self'";
+
+    private static final long UN_ANIO_SEG = 31_536_000;
+    private static final String PERMISOS_NAVEGADOR =
+            "camera=(self), microphone=(), geolocation=(), payment=(), usb=()";
 
     /** API REST (/api/**): JWT en la cabecera, sin sesión. La usa la app móvil o un frontend aparte. */
     @Bean
@@ -118,8 +124,21 @@ public class SecurityConfig {
                             }
                         })
                         .logoutSuccessUrl("/login?salir"))
-                .headers(h -> h.contentSecurityPolicy(csp -> csp.policyDirectives(CSP)));
+                .headers(SecurityConfig::cabecerasSeguras);
         return http.build();
+    }
+
+    /**
+     * Cabeceras que el navegador obedece. HSTS solo se envía cuando la página llegó
+     * por HTTPS (perfil "https" en local, o el servidor publicado): desde ahí el
+     * navegador ya no acepta abrir el sistema por HTTP durante un año.
+     */
+    private static void cabecerasSeguras(HeadersConfigurer<HttpSecurity> h) {
+        h.contentSecurityPolicy(csp -> csp.policyDirectives(CSP))
+                .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(UN_ANIO_SEG))
+                .referrerPolicy(r -> r.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                // La cámara solo para Escanear QR del propio sistema; nada de micrófono ni ubicación
+                .permissionsPolicyHeader(p -> p.policy(PERMISOS_NAVEGADOR));
     }
 
     private static AuthenticationSuccessHandler alEntrar(ObjectProvider<AuthService> authService,

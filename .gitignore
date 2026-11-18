@@ -34,7 +34,12 @@ build/
 
 ### Proyecto ###
 .env
+# Certificado HTTPS local y su clave
+certificados/
+*.p12
+*.jks
 logs/
 almacenamiento/
 # Presentaciones y videos: pesan mucho y no son código
 presentacion/
+seguridad/reporte-zap/

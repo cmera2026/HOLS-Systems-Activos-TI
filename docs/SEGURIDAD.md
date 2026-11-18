@@ -5,7 +5,20 @@
 - Las contraseñas se guardan con **bcrypt** (costo 10) en `usuarios.password_hash`. La BD rechaza cualquier valor que no sea un hash bcrypt.
 - El login compara con `BCryptPasswordEncoder.matches()` de Spring Security. Si el correo no existe o la contraseña está mal, se devuelve **el mismo mensaje**, para no revelar qué correos existen.
 - El token JWT lleva: `id_usuario`, `id_empresa_soporte`, `rol` y la lista de `permisos`. Vence a los **30 minutos**. Un cliente de la API lo renueva con `GET /auth/yo` mientras el usuario está activo. Las páginas web usan una sesión que se cierra tras 30 minutos sin actividad.
-- Todo el tráfico va por **HTTPS** (Railway lo da por defecto) (RNF-S04).
+- Las contraseñas nuevas deben tener **mínimo 8 caracteres con mayúscula, minúscula, número y símbolo**, no pueden ser de diccionario (`password`, `qwerty`…) ni contener el usuario del correo (`PoliticaPassword`). Se valida en la pantalla de usuarios **y** en `UsuarioService`, así que la API tampoco acepta una débil (`422 PASSWORD_DEBIL`).
+- Todo el tráfico va por **HTTPS** (RNF-S04). En el servidor publicado lo pone la plataforma; en local, con el perfil `https` (ver abajo).
+
+## HTTPS en local (perfil `https`)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\crear-certificado-local.ps1   # una sola vez
+$env:SPRING_PROFILES_ACTIVE="https"; .\mvnw spring-boot:run                    # https://localhost:8443
+```
+
+- El script crea `certificados/hols-local.p12` (certificado propio para `localhost`, no se sube a Git) y pone su clave en `.env` como `SSL_KEYSTORE_PASSWORD`. El navegador avisa que el certificado es propio: es normal en local.
+- Solo TLS 1.3 y 1.2. La cookie de sesión sale con `Secure`, además de `HttpOnly` y `SameSite=Lax`.
+- Por HTTPS el sistema envía **HSTS** (`max-age=31536000; includeSubDomains`): el navegador ya no acepta abrirlo por HTTP durante un año.
+- Cabeceras en todas las páginas: CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` y `Permissions-Policy` (cámara solo para Escanear QR; sin micrófono ni ubicación). Lo prueba `CabecerasHttpsTest`.
 - El token se guarda en memoria o en `sessionStorage`, no en `localStorage`.
 
 ## Roles y permisos (RRN-09, RNF-S02)
@@ -88,3 +101,14 @@ La aplicación se conecta como `hols_app` (`database/HS_BD_03_usuario_app.sql`):
 
 - Supabase hace un respaldo diario automático. Antes de cada despliegue importante, además, se saca un `pg_dump` manual.
 - Objetivo de recuperación: menos de 4 horas (RTO).
+
+## Escaneo con OWASP ZAP (17/11/2026)
+
+ZAP 2.16.1 contra `https://localhost:9443`, solo en local, con la sesión de `auditor@hols.test` (rol de solo lectura, para que el escaneo activo no cree ni borre datos). Plan: [`seguridad/zap-plan.yaml`](../seguridad/zap-plan.yaml). Recorrió 195 URLs: spider, escaneo pasivo y activo (inyección SQL, XSS, path traversal, cabeceras…).
+
+| Alerta | Riesgo | Corrección |
+|---|---|---|
+| Buffer Overflow en `/auditoria` (`desde`, `hasta`, `usuario`) | Media | Un filtro con un valor imposible daba **500**. Ahora `WebExceptionHandler` responde **400 "Filtro no válido"**. |
+| CSP: `style-src 'unsafe-inline'` | Media | Las barras de los gráficos usaban `style="width:…"`. Ahora llevan `data-ancho` y `app.js` pone el ancho; la CSP ya no permite estilos en línea. |
+
+Segundo escaneo: **0 altas, 0 medias, 0 bajas**. Quedan 3 informativas que no son fallas: la palabra "select" en un comentario de `app.js`, los valores del filtro que se vuelven a mostrar en el formulario (escapados por Thymeleaf; el escaneo activo de XSS no encontró nada) y el *User Agent Fuzzer* (solo informa que probó varios navegadores).

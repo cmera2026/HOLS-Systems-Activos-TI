@@ -10,6 +10,7 @@ import com.hols.activos.model.dto.PaginaRespuesta;
 import com.hols.activos.service.AuditoriaService;
 import com.hols.activos.service.UsuarioService;
 import com.hols.activos.util.FormatoVista;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -74,6 +75,17 @@ class AuditoriaWebControllerTest {
                 .andExpect(content().string(containsString("class=\"cambiado\"")))
                 // el enlace del detalle conserva el filtro de tabla
                 .andExpect(content().string(containsString("tabla=asignaciones&amp;detalle=57")));
+    }
+
+    @Test
+    @DisplayName("ZAP: un filtro imposible (fecha o usuario con texto largo) da 400, no 500")
+    void unFiltroInvalidoDa400() throws Exception {
+        String largo = "A".repeat(2100);
+        mvc.perform(get("/auditoria").param("desde", largo).with(user(auditor("AUDITORIA_VER"))))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("Filtro no válido")));
+        mvc.perform(get("/auditoria").param("usuario", "abc").with(user(auditor("AUDITORIA_VER"))))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

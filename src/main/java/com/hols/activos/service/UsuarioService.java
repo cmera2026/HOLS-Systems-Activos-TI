@@ -18,6 +18,7 @@ import com.hols.activos.model.dto.UsuarioDTO.MatrizPermisos;
 import com.hols.activos.model.dto.UsuarioDTO.PermisoItem;
 import com.hols.activos.model.dto.UsuarioDTO.Registro;
 import com.hols.activos.model.dto.UsuarioDTO.RolItem;
+import com.hols.activos.util.PoliticaPassword;
 import com.hols.activos.util.Textos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -87,6 +88,7 @@ public class UsuarioService {
         usuario.setNombres(Textos.nombre(datos.nombres()));
         usuario.setApellidos(Textos.nombre(datos.apellidos()));
         usuario.setEmail(email);
+        exigirPasswordSegura(datos.password(), email);
         usuario.setPasswordHash(passwordEncoder.encode(datos.password()));
 
         Usuario guardado = usuarioDAO.saveAndFlush(usuario);
@@ -128,6 +130,7 @@ public class UsuarioService {
             usuario.setActivo(datos.activo());
         }
         if (datos.password() != null) {
+            exigirPasswordSegura(datos.password(), usuario.getEmail());
             usuario.setPasswordHash(passwordEncoder.encode(datos.password()));
         }
 
@@ -225,5 +228,12 @@ public class UsuarioService {
                 .sorted(Comparator.comparing(Permiso::getModulo).thenComparing(Permiso::getCodigo))
                 .map(PermisoItem::desde)
                 .toList();
+    }
+
+    private static void exigirPasswordSegura(String password, String email) {
+        String problema = PoliticaPassword.problema(password, email);
+        if (problema != null) {
+            throw new ReglaNegocioException(CodigoError.PASSWORD_DEBIL, "Contraseña débil: " + problema);
+        }
     }
 }

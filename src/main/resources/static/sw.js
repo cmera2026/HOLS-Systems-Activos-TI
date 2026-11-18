@@ -4,7 +4,7 @@
 // son de una empresa y pueden cambiar, así que siempre se piden al servidor.
 "use strict";
 
-var VERSION = "hols-v1"; // subirla al cambiar hols.css o los .js, para renovar lo guardado
+var VERSION = "hols-v2"; // subirla al cambiar hols.css o los .js, para renovar lo guardado
 var SIN_CONEXION = "/offline.html";
 var ESTATICOS = [
     SIN_CONEXION,

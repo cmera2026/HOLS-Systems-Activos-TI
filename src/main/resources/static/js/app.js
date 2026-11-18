@@ -3,6 +3,13 @@
 (function () {
     "use strict";
 
+    // Barras de los gráficos: el ancho llega en data-ancho y se aplica aquí, porque la
+    // CSP tampoco permite estilos en línea (style="..."). Asignar .style desde JS sí se permite.
+    document.querySelectorAll("[data-ancho]").forEach(function (barra) {
+        var ancho = Number(barra.getAttribute("data-ancho"));
+        if (isFinite(ancho)) { barra.style.width = Math.max(0, Math.min(100, ancho)) + "%"; }
+    });
+
     // PWA: registra el service worker (solo funciona en HTTPS o en localhost)
     if ("serviceWorker" in navigator) {
         window.addEventListener("load", function () {
