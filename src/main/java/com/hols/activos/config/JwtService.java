@@ -2,6 +2,7 @@ package com.hols.activos.config;
 
 import com.google.common.base.Preconditions;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -20,6 +21,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Emite y valida los JWT (HS256). El token lleva el usuario, el tenant,
@@ -34,6 +36,9 @@ public class JwtService {
 
     private static final String EMISOR = "hols-activos";
 
+    /** Claves que aparecieron en el repositorio o en la documentación. */
+    static final Set<String> CLAVES_PUBLICAS = Set.of("cambiar-esta-clave-en-produccion-minimo-32-caracteres");
+
     private final SecretKey clave;
     private final int expiraMin;
     private final JwtEncoder encoder;
@@ -41,8 +46,12 @@ public class JwtService {
 
     public JwtService(@Value("${app.jwt.secret}") String secreto,
                       @Value("${app.jwt.expira-min}") int expiraMin) {
-        byte[] bytes = secreto.getBytes(StandardCharsets.UTF_8);
-        Preconditions.checkArgument(bytes.length >= 32, "JWT_SECRET debe tener al menos 32 caracteres");
+        byte[] bytes = StringUtils.defaultString(secreto).getBytes(StandardCharsets.UTF_8);
+        Preconditions.checkArgument(bytes.length >= 32,
+                "Falta JWT_SECRET (mínimo 32 caracteres): defínalo en .env o como variable de entorno");
+        // La clave de ejemplo que estuvo en el repositorio es pública: no sirve para firmar tokens
+        Preconditions.checkArgument(!CLAVES_PUBLICAS.contains(secreto),
+                "JWT_SECRET usa una clave de ejemplo pública; genere una propia");
         this.clave = new SecretKeySpec(bytes, "HmacSHA256");
         this.expiraMin = expiraMin;
         this.encoder = new NimbusJwtEncoder(new ImmutableSecret<>(clave));

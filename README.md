@@ -135,7 +135,7 @@ La API REST está documentada en `docs/API.md` (`/api/v1`, autenticación con JW
 |---|---|---|
 | `DATABASE_URL` | Conexión JDBC | `jdbc:postgresql://localhost:5432/hols_activos` |
 | `DATABASE_USER` / `DATABASE_PASSWORD` | Usuario de la app (`hols_app`) | — |
-| `JWT_SECRET` | Firma de los tokens de la API (mínimo 32 caracteres) | — |
+| `JWT_SECRET` | Firma de los tokens de la API (mínimo 32 caracteres). **Obligatoria:** sin ella el sistema no arranca | — |
 | `JWT_EXPIRES_MIN` | Vigencia del token | `30` |
 | `STORAGE_TIPO` / `STORAGE_DIR` | Dónde se guardan los archivos | `local` / `./almacenamiento` |
 | `QR_BASE_URL` | URL pública + `/q/` que va dentro de cada QR | `http://localhost:8080/q/` |

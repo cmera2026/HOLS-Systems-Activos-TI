@@ -43,3 +43,7 @@ almacenamiento/
 # Presentaciones y videos: pesan mucho y no son código
 presentacion/
 seguridad/reporte-zap/
+
+# Archivos temporales del análisis de SonarQube
+.sonar/
+.scannerwork/

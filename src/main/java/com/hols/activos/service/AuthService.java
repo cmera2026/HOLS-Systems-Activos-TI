@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Login, renovación del token y logout (CU-15).
@@ -61,7 +62,9 @@ public class AuthService {
         this.jwtService = jwtService;
         this.contexto = contexto;
         this.intentos = intentos;
-        this.hashDeRelleno = passwordEncoder.encode("relleno-para-tiempo-constante");
+        // Hash de un valor al azar: nadie lo conoce, solo sirve para que un correo
+        // inexistente tarde lo mismo que uno real (Sonar java:S6437: sin contraseñas en el código)
+        this.hashDeRelleno = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     public Sesion login(Login credenciales, String ip) {

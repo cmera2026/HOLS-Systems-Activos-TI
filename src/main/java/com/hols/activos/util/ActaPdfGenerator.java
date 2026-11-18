@@ -22,6 +22,7 @@ import java.io.UncheckedIOException;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 
 /**
  * Acta de entrega en PDF (CU-08), con el formato de la pantalla 07 del
@@ -68,6 +69,28 @@ public class ActaPdfGenerator {
         /** Sin datos de devolución es un acta de entrega. */
         public boolean esDevolucion() {
             return devolucion != null;
+        }
+
+        // byte[] se compara por contenido, no por referencia (Sonar java:S6218)
+        private Object[] campos() {
+            return new Object[]{numero, fecha, idAsignacion, empresaRazonSocial, empresaRuc, empresaEmail,
+                    clienteRazonSocial, clienteRuc, colaborador, colaboradorNombre, ubicacion, tecnico,
+                    codigoActivo, equipo, serie, especificaciones, observaciones, qrPng, devolucion};
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof DatosActa otro && Arrays.deepEquals(campos(), otro.campos());
+        }
+
+        @Override
+        public int hashCode() {
+            return Arrays.deepHashCode(campos());
+        }
+
+        @Override
+        public String toString() {
+            return "DatosActa[" + numero + ", " + codigoActivo + ", QR de " + (qrPng == null ? 0 : qrPng.length) + " bytes]";
         }
     }
 

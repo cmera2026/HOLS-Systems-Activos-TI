@@ -71,8 +71,10 @@ public class SecurityConfig {
     SecurityFilterChain filtrosApi(HttpSecurity http, JsonMapper json) throws Exception {
         http
                 .securityMatcher(ApiRutas.BASE + "/**")
-                // Sin cookies de sesión no hay CSRF que proteger: el token va en la cabecera
-                .csrf(AbstractHttpConfigurer::disable)
+                // Sin cookies de sesión no hay CSRF que proteger: el token va en la cabecera.
+                // Revisado con SonarQube (java:S4502): solo /api/**, STATELESS y con JWT; las páginas
+                // web sí tienen CSRF (SeguridadWebLoginTest: login sin token CSRF -> 403).
+                .csrf(AbstractHttpConfigurer::disable) // NOSONAR API sin sesión ni cookies
                 .cors(cors -> {
                 })
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

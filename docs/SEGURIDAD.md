@@ -112,3 +112,29 @@ ZAP 2.16.1 contra `https://localhost:9443`, solo en local, con la sesión de `au
 | CSP: `style-src 'unsafe-inline'` | Media | Las barras de los gráficos usaban `style="width:…"`. Ahora llevan `data-ancho` y `app.js` pone el ancho; la CSP ya no permite estilos en línea. |
 
 Segundo escaneo: **0 altas, 0 medias, 0 bajas**. Quedan 3 informativas que no son fallas: la palabra "select" en un comentario de `app.js`, los valores del filtro que se vuelven a mostrar en el formulario (escapados por Thymeleaf; el escaneo activo de XSS no encontró nada) y el *User Agent Fuzzer* (solo informa que probó varios navegadores).
+
+## Revisión del código con SonarQube (SAST, 18/11/2026)
+
+SonarQube Community Build 26.11 en local (`http://localhost:9000`), con un token de tipo *Global Analysis Token* que no se guarda en el proyecto. Se analiza con [`scripts/analizar-sonarqube.ps1`](../scripts/analizar-sonarqube.ps1), que pide el token, corre `mvnw verify` (pruebas y cobertura de JaCoCo) y sube el resultado.
+
+| Hallazgo | Severidad | Corrección |
+|---|---|---|
+| `java:S6437` "contraseña comprometida" en `AuthService` | Blocker | El hash de relleno del login (para que un correo inexistente tarde lo mismo) salía de un texto fijo. Ahora sale de un `UUID` al azar. |
+| `java:S4502` CSRF desactivado | High | Revisado: solo aplica a `/api/**`, que es *stateless* y usa JWT en la cabecera, sin cookies. Las páginas web sí tienen CSRF (`SeguridadWebLoginTest`). Justificado en `SecurityConfig` con `NOSONAR`. |
+| `java:S8786` regex del correo con backtracking (ReDoS) | Medium | `Textos.EMAIL_BD` usa cuantificadores posesivos y partes del dominio sin punto: tiempo lineal. Prueba con un texto de 50 000 caracteres. |
+| `java:S6218` records con `byte[]` (4) | Medium | `ActaPdf`, `ArchivoEntrante`, `ArchivoDescarga` y `DatosActa` comparan el contenido del arreglo y su `toString` no imprime los bytes (`RegistrosConBytesTest`). |
+
+Resultado: **0 issues**, nota **A** en seguridad, confiabilidad y mantenibilidad, y *quality gate* aprobado (código nuevo con 97.7% de cobertura). Evidencias en `presentacion/evidencias_seguridad/sonarqube/`.
+
+## Clave JWT obligatoria (A02)
+
+`app.jwt.secret` ya no tiene valor por defecto. Si falta `JWT_SECRET`, tiene menos de 32 caracteres o es la clave de ejemplo que estuvo en el repositorio, el sistema no arranca (`JwtServiceTest`). Las pruebas usan su propia clave en `src/test/resources/config/application.properties`.
+
+## Prueba manual con Burp Suite (pentest, 18/11/2026)
+
+Burp Suite Community 2026.3.3 contra `https://localhost:9443`, solo en local, con correos de prueba que no son de nadie (`demo.ataque@hols.test`).
+
+1. **Repeater:** `POST /api/v1/auth/login` armado a mano con una contraseña incorrecta → `401 CREDENCIALES_INVALIDAS`.
+2. **Intruder (Sniper):** la misma petición con 6 contraseñas seguidas. La petición original y los 4 primeros intentos → **401**; desde el 6.º intento → **429 `CUENTA_BLOQUEADA`** con `minutos_restantes: 15`.
+
+Corresponde a la fila de la matriz de la sesión 27: *Login · A07 Fallas de autenticación · Fuerza bruta · Burp Intruder · bloquea tras 5 intentos fallidos* → **Pasa**. Evidencias en `presentacion/evidencias_seguridad/burp/`.

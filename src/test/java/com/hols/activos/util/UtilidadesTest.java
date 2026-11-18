@@ -28,6 +28,17 @@ class UtilidadesTest {
         assertTrue(Textos.emailValido("sofia@hols.test"));
         assertFalse(Textos.emailValido("sofia@hols"));
         assertFalse(Textos.emailValido(null));
+        assertTrue(Textos.emailValido("ana.perez@soporte.hols.com.pe"));
+        assertFalse(Textos.emailValido("ana@hols..test"));
+    }
+
+    @Test
+    void unEmailLargoYMaliciosoNoTrabaElSistema() {
+        // ReDoS: con la expresión anterior este texto disparaba backtracking
+        String ataque = "a@" + "b".repeat(50_000) + "@";
+        long inicio = System.nanoTime();
+        assertFalse(Textos.emailValido(ataque));
+        assertTrue(System.nanoTime() - inicio < 1_000_000_000L, "debe responder en menos de 1 s");
     }
 
     @Test
