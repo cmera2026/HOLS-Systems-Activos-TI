@@ -26,6 +26,10 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.AuthenticationException;
@@ -64,6 +68,40 @@ public class SecurityConfig {
     private static final long UN_ANIO_SEG = 31_536_000;
     private static final String PERMISOS_NAVEGADOR =
             "camera=(self), microphone=(), geolocation=(), payment=(), usb=()";
+
+    /**
+     * Actuator: health abierto (lo consulta Render para saber si la app vive),
+     * el resto con usuario y clave propios que solo conoce Prometheus.
+     * Sin MONITOREO_CLAVE se niega todo menos health.
+     */
+    @Bean
+    @Order(0)
+    SecurityFilterChain filtrosMonitoreo(HttpSecurity http, PasswordEncoder encoder,
+                                         @Value("${app.monitoreo.usuario:prometheus}") String usuario,
+                                         @Value("${app.monitoreo.clave:}") String clave) throws Exception {
+        boolean conClave = !clave.isBlank();
+        if (conClave) {
+            DaoAuthenticationProvider proveedor = new DaoAuthenticationProvider(new InMemoryUserDetailsManager(
+                    User.withUsername(usuario).password(encoder.encode(clave)).roles("MONITOREO").build()));
+            proveedor.setPasswordEncoder(encoder);
+            http.authenticationManager(new ProviderManager(proveedor));
+        }
+        http
+                .securityMatcher("/actuator/**")
+                .csrf(AbstractHttpConfigurer::disable) // NOSONAR solo GET de lectura, sin sesión
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .httpBasic(b -> {
+                })
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll();
+                    if (conClave) {
+                        auth.anyRequest().hasRole("MONITOREO");
+                    } else {
+                        auth.anyRequest().denyAll();
+                    }
+                });
+        return http.build();
+    }
 
     /** API REST (/api/**): JWT en la cabecera, sin sesión. La usa la app móvil o un frontend aparte. */
     @Bean
