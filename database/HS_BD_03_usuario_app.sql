@@ -11,9 +11,10 @@
 -- =====================================================================
 
 -- Crear el usuario si no existe y fijarle la contraseña (sirve también para cambiarla)
-SELECT format('CREATE ROLE hols_app LOGIN PASSWORD %L', :'clave')
+-- Los atributos van al crearlo: en Render (sin superusuario) no se pueden tocar después
+SELECT format('CREATE ROLE hols_app LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE', :'clave')
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hols_app') \gexec
-ALTER ROLE hols_app WITH LOGIN PASSWORD :'clave' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+ALTER ROLE hols_app WITH LOGIN PASSWORD :'clave';
 
 -- Partir de cero: ningún permiso heredado
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM hols_app;
