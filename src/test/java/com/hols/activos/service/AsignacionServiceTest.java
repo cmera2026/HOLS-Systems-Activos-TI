@@ -19,6 +19,7 @@ import com.hols.activos.model.dto.AsignacionDTO.Devolucion;
 import com.hols.activos.model.dto.AsignacionDTO.Devuelta;
 import com.hols.activos.model.dto.AsignacionDTO.Registro;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -97,12 +98,16 @@ class AsignacionServiceTest {
         }
 
         @Test
+        @DisplayName("No debe asignar un equipo que está en reparación")
         void soloSeAsignanEquiposDisponibles() {
+            // GIVEN: el DAO simulado devuelve un equipo EN_REPARACION
             when(equipoDAO.findByIdEquipoAndIdEmpresaSoporte(2, Datos.EMPRESA))
                     .thenReturn(Optional.of(Datos.equipo(2, EstadoEquipo.EN_REPARACION)));
 
+            // WHEN: se intenta asignar
             ConflictoException error = assertThrows(ConflictoException.class, () -> service.asignar(datos));
 
+            // THEN: se rechaza y la asignación nunca se guarda
             assertEquals(CodigoError.EQUIPO_NO_DISPONIBLE, error.getCodigo());
             verify(asignacionDAO, never()).saveAndFlush(any());
         }

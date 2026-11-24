@@ -1,0 +1,68 @@
+# ---------------------------------------------------------------------
+#  Escaneo OWASP ZAP (Automation Framework) contra HOLS Activos EN LOCAL.
+#  Nunca contra un servidor que no sea nuestro.
+#
+#  1. Levantar el sistema con HTTPS en el puerto 9443:
+#       $env:SPRING_PROFILES_ACTIVE="https"; $env:PORT=9443; .\mvnw spring-boot:run
+#  2. Iniciar sesion como auditor@hols.test (rol de solo lectura: el escaneo
+#     activo no puede crear ni borrar datos) y copiar la cookie JSESSIONID.
+#  3. Desde la carpeta de ZAP 2.16.1:
+#       $env:ZAP_JSID="<cookie>"; java -jar zap-2.16.1.jar -cmd -port 8097 -autorun <ruta>\seguridad\zap-plan.yaml
+#  Deja el reporte en seguridad\reporte-zap\ (no se sube a Git).
+# ---------------------------------------------------------------------
+env:
+  contexts:
+    - name: HOLS
+      urls: ["https://localhost:9443"]
+      includePaths: ["https://localhost:9443.*"]
+      excludePaths:
+        - "https://localhost:9443/logout.*"
+  parameters:
+    failOnError: false
+    progressToStdout: true
+jobs:
+  - type: replacer
+    parameters:
+      deleteAllRules: true
+    rules:
+      - description: "Sesion del usuario auditor (solo lectura)"
+        url: ".*"
+        matchType: req_header
+        matchString: "Cookie"
+        matchRegex: false
+        replacementString: "JSESSIONID=${ZAP_JSID}"
+  - type: requestor
+    requests:
+      - url: "https://localhost:9443/api/v1/salud"
+      - url: "https://localhost:9443/manifest.json"
+  - type: spider
+    parameters:
+      context: HOLS
+      url: "https://localhost:9443/"
+      maxDuration: 6
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 3
+  - type: activeScan
+    parameters:
+      context: HOLS
+      maxRuleDurationInMins: 2
+      maxScanDurationInMins: 15
+      threadPerHost: 4
+    policyDefinition:
+      defaultStrength: medium
+      defaultThreshold: medium
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 2
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: "reporte-zap"   # junto a este archivo
+      reportFile: zap-hols.html
+      reportTitle: "OWASP ZAP - HOLS Activos (localhost)"
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: "reporte-zap"   # junto a este archivo
+      reportFile: zap-hols.json

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Falsos positivos de OWASP Dependency-Check (revisados a mano el 16/11/2026).
+  Dependency-Check asocia librerías con CVE por parecido de nombre (CPE); estos
+  dos CVE son de OTROS productos. Cada supresión dice por qué. Si se agrega una
+  aquí, debe ir con su justificación: nunca para callar un CVE real.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress>
+        <notes><![CDATA[
+        CVE-2025-7962 es una inyección SMTP en Jakarta Mail / Angus MAIL (envío de correos).
+        angus-activation es otra librería (JavaBeans Activation, la trae Spring) y HOLS
+        Activos no envía correos. El CPE angus_mail se le asignó por el nombre "angus".
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.eclipse\.angus/angus-activation@.*$</packageUrl>
+        <cve>CVE-2025-7962</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+        CVE-2025-15104 es de Nu Html Checker (validator.nu), un validador de HTML.
+        Hibernate Validator (Bean Validation, @Valid) es otro producto; solo coincide
+        la palabra "validator" en el CPE validator:validator.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.hibernate\.validator/hibernate-validator@.*$</packageUrl>
+        <cpe>cpe:/a:validator:validator</cpe>
+    </suppress>
+</suppressions>

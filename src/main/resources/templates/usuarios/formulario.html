@@ -50,8 +50,8 @@
                     <!-- th:value vacío: la contraseña nunca se devuelve al navegador -->
                     <input id="password" name="password" type="password" class="input" maxlength="72"
                            autocomplete="new-password" value="" th:errorclass="con-error">
-                    <span class="ayuda" th:text="${idUsuario} ? 'Déjala vacía para no cambiarla. Mínimo 8 caracteres.' : 'Mínimo 8 caracteres.'">
-                        Mínimo 8 caracteres.</span>
+                    <span class="ayuda" th:text="${idUsuario} ? 'Déjala vacía para no cambiarla. Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo.' : 'Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo.'">
+                        Mínimo 8 caracteres, con mayúscula, minúscula, número y símbolo.</span>
                     <span class="error-campo" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Error</span>
                 </div>
                 <div class="campo campo-ancho" th:if="${idUsuario}">

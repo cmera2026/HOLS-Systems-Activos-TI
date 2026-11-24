@@ -5,6 +5,7 @@ import com.hols.activos.constant.ApiRutas;
 import com.hols.activos.constant.CodigoError;
 import com.hols.activos.model.dto.ErrorRespuesta;
 import com.hols.activos.service.AuthService;
+import com.hols.activos.service.IntentosLoginService;
 import com.hols.activos.util.IpCliente;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.ObjectProvider;
@@ -17,16 +18,26 @@ import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.web.cors.CorsConfiguration;
@@ -48,11 +59,49 @@ public class SecurityConfig {
 
     private static final int COSTO_BCRYPT = 10;
 
-    // Scripts solo desde el propio servidor (nada en línea): es lo que frena un XSS.
-    // Los estilos en línea se permiten por las barras de ancho variable del panel.
+    // Scripts y estilos solo desde el propio servidor (nada en línea): es lo que frena un XSS.
+    // Las barras de ancho variable reciben su ancho desde app.js (data-ancho), no con style="".
     private static final String CSP = "default-src 'self'; script-src 'self'; "
-            + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+            + "style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
             + "img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; form-action 'self'";
+
+    private static final long UN_ANIO_SEG = 31_536_000;
+    private static final String PERMISOS_NAVEGADOR =
+            "camera=(self), microphone=(), geolocation=(), payment=(), usb=()";
+
+    /**
+     * Actuator: health abierto (lo consulta Render para saber si la app vive),
+     * el resto con usuario y clave propios que solo conoce Prometheus.
+     * Sin MONITOREO_CLAVE se niega todo menos health.
+     */
+    @Bean
+    @Order(0)
+    SecurityFilterChain filtrosMonitoreo(HttpSecurity http, PasswordEncoder encoder,
+                                         @Value("${app.monitoreo.usuario:prometheus}") String usuario,
+                                         @Value("${app.monitoreo.clave:}") String clave) throws Exception {
+        boolean conClave = !clave.isBlank();
+        if (conClave) {
+            DaoAuthenticationProvider proveedor = new DaoAuthenticationProvider(new InMemoryUserDetailsManager(
+                    User.withUsername(usuario).password(encoder.encode(clave)).roles("MONITOREO").build()));
+            proveedor.setPasswordEncoder(encoder);
+            http.authenticationManager(new ProviderManager(proveedor));
+        }
+        http
+                .securityMatcher("/actuator/**")
+                .csrf(AbstractHttpConfigurer::disable) // NOSONAR solo GET de lectura, sin sesión
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .httpBasic(b -> {
+                })
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll();
+                    if (conClave) {
+                        auth.anyRequest().hasRole("MONITOREO");
+                    } else {
+                        auth.anyRequest().denyAll();
+                    }
+                });
+        return http.build();
+    }
 
     /** API REST (/api/**): JWT en la cabecera, sin sesión. La usa la app móvil o un frontend aparte. */
     @Bean
@@ -60,8 +109,10 @@ public class SecurityConfig {
     SecurityFilterChain filtrosApi(HttpSecurity http, JsonMapper json) throws Exception {
         http
                 .securityMatcher(ApiRutas.BASE + "/**")
-                // Sin cookies de sesión no hay CSRF que proteger: el token va en la cabecera
-                .csrf(AbstractHttpConfigurer::disable)
+                // Sin cookies de sesión no hay CSRF que proteger: el token va en la cabecera.
+                // Revisado con SonarQube (java:S4502): solo /api/**, STATELESS y con JWT; las páginas
+                // web sí tienen CSRF (SeguridadWebLoginTest: login sin token CSRF -> 403).
+                .csrf(AbstractHttpConfigurer::disable) // NOSONAR API sin sesión ni cookies
                 .cors(cors -> {
                 })
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -89,18 +140,20 @@ public class SecurityConfig {
      */
     @Bean
     @Order(2)
-    SecurityFilterChain filtrosWeb(HttpSecurity http, ObjectProvider<AuthService> authService) throws Exception {
+    SecurityFilterChain filtrosWeb(HttpSecurity http, ObjectProvider<AuthService> authService,
+                                   ObjectProvider<IntentosLoginService> intentos) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/css/**", "/js/**", "/img/**", "/favicon.svg", "/error").permitAll()
+                        // PWA: el celular los descarga antes de iniciar sesión (no tienen datos)
+                        .requestMatchers("/manifest.json", "/sw.js", "/offline.html").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")
                         .usernameParameter("email")
                         .passwordParameter("password")
-                        .successHandler(alEntrar(authService))
-                        .failureHandler((req, res, ex) -> res.sendRedirect(req.getContextPath()
-                                + (ex instanceof DisabledException ? "/login?inactivo" : "/login?error")))
+                        .successHandler(alEntrar(authService, intentos))
+                        .failureHandler(alFallar(intentos))
                         .permitAll())
                 .logout(salida -> salida
                         .logoutUrl("/logout")
@@ -111,20 +164,58 @@ public class SecurityConfig {
                             }
                         })
                         .logoutSuccessUrl("/login?salir"))
-                .headers(h -> h.contentSecurityPolicy(csp -> csp.policyDirectives(CSP)));
+                .headers(SecurityConfig::cabecerasSeguras);
         return http.build();
     }
 
-    private static AuthenticationSuccessHandler alEntrar(ObjectProvider<AuthService> authService) {
+    /**
+     * Cabeceras que el navegador obedece. HSTS solo se envía cuando la página llegó
+     * por HTTPS (perfil "https" en local, o el servidor publicado): desde ahí el
+     * navegador ya no acepta abrir el sistema por HTTP durante un año.
+     */
+    private static void cabecerasSeguras(HeadersConfigurer<HttpSecurity> h) {
+        h.contentSecurityPolicy(csp -> csp.policyDirectives(CSP))
+                .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(UN_ANIO_SEG))
+                .referrerPolicy(r -> r.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                // La cámara solo para Escanear QR del propio sistema; nada de micrófono ni ubicación
+                .permissionsPolicyHeader(p -> p.policy(PERMISOS_NAVEGADOR));
+    }
+
+    private static AuthenticationSuccessHandler alEntrar(ObjectProvider<AuthService> authService,
+                                                         ObjectProvider<IntentosLoginService> intentos) {
         SavedRequestAwareAuthenticationSuccessHandler destino = new SavedRequestAwareAuthenticationSuccessHandler();
         destino.setDefaultTargetUrl("/");
         return (req, res, auth) -> {
+            intentos.ifAvailable(i -> i.registrarExito(auth.getName()));
             if (auth.getPrincipal() instanceof UsuarioWeb u) {
                 authService.getObject().registrarAccesoWeb(u.idUsuario(), u.idEmpresaSoporte(), "LOGIN",
                         IpCliente.de(req));
             }
             destino.onAuthenticationSuccess(req, res, auth);
         };
+    }
+
+    /** Contraseña mala: suma un intento fallido. Correo bloqueado: aviso propio en el login. */
+    private static AuthenticationFailureHandler alFallar(ObjectProvider<IntentosLoginService> intentos) {
+        return (req, res, ex) -> {
+            String destino;
+            if (esBloqueo(ex)) {
+                destino = "/login?bloqueado";
+            } else if (ex instanceof DisabledException) {
+                destino = "/login?inactivo";
+            } else {
+                if (ex instanceof BadCredentialsException) {
+                    intentos.ifAvailable(i -> i.registrarFallo(req.getParameter("email"), IpCliente.de(req)));
+                }
+                destino = "/login?error";
+            }
+            res.sendRedirect(req.getContextPath() + destino);
+        };
+    }
+
+    // Spring envuelve lo que lanza el UserDetailsService, por eso se mira también la causa
+    private static boolean esBloqueo(AuthenticationException ex) {
+        return ex instanceof LockedException || ex.getCause() instanceof LockedException;
     }
 
     @Bean

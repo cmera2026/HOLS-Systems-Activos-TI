@@ -10,8 +10,10 @@ import java.util.regex.Pattern;
  */
 public final class Textos {
 
-    // Misma expresión que los CHECK de email en HS_BD_01_esquema.sql
-    private static final Pattern EMAIL_BD = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    // Todo lo que acepta cumple también el CHECK de email de HS_BD_01_esquema.sql.
+    // Cuantificadores posesivos (++) y partes del dominio sin punto: tiempo lineal,
+    // sin backtracking que un texto largo pueda explotar (ReDoS, Sonar java:S8786).
+    private static final Pattern EMAIL_BD = Pattern.compile("^[^@\\s]++@[^@\\s.]++(?:\\.[^@\\s.]++)++$");
 
     private Textos() {
     }
