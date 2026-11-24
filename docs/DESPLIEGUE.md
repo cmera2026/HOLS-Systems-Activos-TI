@@ -24,7 +24,9 @@ flowchart LR
 ## Pasos
 
 1. Render → **New → Blueprint** → elegir el repositorio. Crea `hols-activos-bd` y `hols-activos`.
-2. Cargar el esquema desde la PC con la *External Database URL* de la BD (panel de Render → Connect):
+2. Cargar el esquema desde la PC con la *External Database URL* de la BD (panel de Render → Connect).
+   Antes, `$env:PGCLIENTENCODING = "UTF8"`: sin eso la consola de Windows manda las tildes mal
+   (salía "PERÃš"). Las redes de empresa suelen bloquear el puerto 5432; con los datos del celular sí conecta.
    ```
    psql "<External Database URL>" -f database/HS_BD_01_esquema.sql
    psql "<External Database URL>" -f database/HS_BD_02_datos_prueba.sql
@@ -48,7 +50,7 @@ flowchart LR
 ## Límites del plan gratis
 
 - El servicio se duerme tras 15 minutos sin visitas; la primera petición tarda ~1 minuto en despertarlo.
-- La BD gratis vence a los 30 días.
+- La BD gratis vence a los 30 días (esta vence el 24/12/2026).
 - El disco del contenedor se borra en cada despliegue: los archivos subidos (actas, fotos) no quedan guardados.
 
 ## Monitoreo
