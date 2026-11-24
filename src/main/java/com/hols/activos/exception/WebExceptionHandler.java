@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -29,6 +30,13 @@ public class WebExceptionHandler {
     public String parametroInvalido(Model model, HttpServletResponse res) {
         return pagina(model, res, HttpServletResponse.SC_BAD_REQUEST, "Dirección no válida",
                 "Revise el enlace que abrió.");
+    }
+
+    /** Filtro con un valor imposible (fecha mal escrita, texto donde va un número): 400, no 500. */
+    @ExceptionHandler(BindException.class)
+    public String filtroInvalido(Model model, HttpServletResponse res) {
+        return pagina(model, res, HttpServletResponse.SC_BAD_REQUEST, "Filtro no válido",
+                "Revise las fechas y los valores del filtro.");
     }
 
     @ExceptionHandler(AccessDeniedException.class)

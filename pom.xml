@@ -28,11 +28,16 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
-		<guava.version>33.3.1-jre</guava.version>
+		<guava.version>33.7.2-jre</guava.version>
 		<poi.version>5.4.1</poi.version>
 		<commons-lang3.version>3.18.0</commons-lang3.version>
 		<zxing.version>3.5.3</zxing.version>
 		<openpdf.version>2.4.0</openpdf.version>
+		<jacoco.version>0.8.11</jacoco.version>
+		<!-- Seguridad (SCA, sesión 27): versiones con los CVE corregidos que trae Spring Boot 4.1.1.
+		     Tomcat 11.0.24 tenía 4 CVE críticos y Jackson 3.1.5 cinco altos. Revisar al subir de Spring Boot. -->
+		<tomcat.version>11.0.25</tomcat.version>
+		<jackson-bom.version>3.1.7</jackson-bom.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -58,6 +63,16 @@
 		<dependency>
 			<groupId>org.thymeleaf.extras</groupId>
 			<artifactId>thymeleaf-extras-springsecurity6</artifactId>
+		</dependency>
+
+		<!-- Monitoreo: métricas en /actuator/prometheus para Prometheus + Grafana -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-prometheus</artifactId>
 		</dependency>
 
 		<!-- JWT firmado con HS256 (Nimbus, viene con Spring Security) -->
@@ -132,6 +147,12 @@
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- H2: base de datos en memoria solo para las pruebas de integración (@DataJpaTest) -->
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>
@@ -175,6 +196,70 @@
 						</configuration>
 					</execution>
 				</executions>
+			</plugin>
+			<!-- JaCoCo: reporte de cobertura en target/site/jacoco/index.html al correr mvn test -->
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>${jacoco.version}</version>
+				<executions>
+					<execution>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>report</id>
+						<phase>test</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+					</execution>
+					<!-- mvn verify falla si las pruebas cubren menos del 70% de las líneas del proyecto -->
+					<execution>
+						<id>check-cobertura</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<rules>
+								<rule>
+									<element>BUNDLE</element>
+									<limits>
+										<limit>
+											<counter>LINE</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>0.70</minimum>
+										</limit>
+									</limits>
+								</rule>
+							</rules>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<!-- OWASP Dependency-Check (SCA, OWASP A03:2025): busca CVE en las librerías del pom.
+			     No corre solo en el build porque la 1.ª vez descarga la base del NVD (tarda).
+			     Uso: mvnw dependency-check:check  ->  target/dependency-check-report.html
+			     Falla si alguna librería tiene un CVE con CVSS >= 7 (alto o crítico). -->
+			<plugin>
+				<groupId>org.owasp</groupId>
+				<artifactId>dependency-check-maven</artifactId>
+				<version>12.1.0</version>
+				<configuration>
+					<failBuildOnCVSS>7</failBuildOnCVSS>
+					<!-- Falsos positivos revisados a mano, cada uno con su justificación -->
+					<suppressionFiles>
+						<suppressionFile>dependency-check-suppressions.xml</suppressionFile>
+					</suppressionFiles>
+					<formats>
+						<format>HTML</format>
+						<format>JSON</format>
+					</formats>
+					<ossindexAnalyzerEnabled>false</ossindexAnalyzerEnabled>
+					<retireJsAnalyzerEnabled>false</retireJsAnalyzerEnabled>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>

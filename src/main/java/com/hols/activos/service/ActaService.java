@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.ZoneId;
+import java.util.Arrays;
 
 /**
  * Actas de entrega (CU-08) y de devolución de una asignación. Se arman al vuelo
@@ -37,6 +38,26 @@ public class ActaService {
     private static final String TIPO_DEVOLUCION = "ACTA_DEVOLUCION";
 
     public record ActaPdf(String numero, byte[] contenido) {
+
+        // byte[] se compara por contenido, no por referencia (Sonar java:S6218)
+        private Object[] campos() {
+            return new Object[]{numero, contenido};
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof ActaPdf otro && Arrays.deepEquals(campos(), otro.campos());
+        }
+
+        @Override
+        public int hashCode() {
+            return Arrays.deepHashCode(campos());
+        }
+
+        @Override
+        public String toString() {
+            return "ActaPdf[" + numero + ", " + (contenido == null ? 0 : contenido.length) + " bytes]";
+        }
     }
 
     private final AsignacionDAO asignacionDAO;

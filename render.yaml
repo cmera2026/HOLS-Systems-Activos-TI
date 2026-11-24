@@ -1,0 +1,45 @@
+# Blueprint de Render: crea la BD y el servicio web de una vez.
+# Render > New > Blueprint > elegir este repositorio.
+databases:
+  - name: hols-activos-bd
+    databaseName: hols_activos
+    plan: free
+    region: oregon
+
+services:
+  - type: web
+    name: hols-activos
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DB_HOST
+        fromDatabase:
+          name: hols-activos-bd
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: hols-activos-bd
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: hols-activos-bd
+          property: database
+      # La app entra con hols_app (mínimo privilegio, HS_BD_03_usuario_app.sql)
+      - key: DATABASE_USER
+        value: hols_app
+      - key: DATABASE_PASSWORD
+        sync: false
+      # Render la genera al azar; nadie la tiene que escribir
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONITOREO_USUARIO
+        value: prometheus
+      - key: MONITOREO_CLAVE
+        sync: false
+      - key: FRONTEND_URL
+        sync: false

@@ -68,7 +68,7 @@ class ReporteWebControllerTest {
                 .andExpect(view().name("reportes/index"))
                 .andExpect(content().string(containsString("Distribuidora Norte S.A.C.")))
                 // 2 de 3 equipos asignados: el tramo azul ocupa el 67 %
-                .andExpect(content().string(containsString("width:67%")));
+                .andExpect(content().string(containsString("data-ancho=\"67\"")));
     }
 
     @Test

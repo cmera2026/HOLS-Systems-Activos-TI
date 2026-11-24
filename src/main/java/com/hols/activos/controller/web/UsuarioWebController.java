@@ -1,6 +1,7 @@
 package com.hols.activos.controller.web;
 
 import com.hols.activos.constant.CodigoError;
+import com.hols.activos.util.PoliticaPassword;
 import com.hols.activos.constant.Permisos;
 import com.hols.activos.exception.NegocioException;
 import com.hols.activos.model.dto.UsuarioDTO.Item;
@@ -32,7 +33,6 @@ import java.util.Set;
 @RequestMapping("/usuarios")
 public class UsuarioWebController {
 
-    private static final int MINIMO_PASSWORD = 8;
 
     private final UsuarioService usuarios;
 
@@ -145,8 +145,9 @@ public class UsuarioWebController {
             }
             return;
         }
-        if (form.getPassword().length() < MINIMO_PASSWORD) {
-            resultado.rejectValue("password", "corta", "Mínimo " + MINIMO_PASSWORD + " caracteres");
+        String problema = PoliticaPassword.problema(form.getPassword(), form.getEmail());
+        if (problema != null) {
+            resultado.rejectValue("password", "debil", problema);
         }
     }
 

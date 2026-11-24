@@ -81,6 +81,30 @@ class UsuarioServiceTest {
     }
 
     @Test
+    void unaContrasenaDebilNoSeGuarda() {
+        when(usuarioDAO.existsByEmailIgnoreCase("andrea@hols.test")).thenReturn(false);
+        when(rolDAO.findByCodigo("TECNICO")).thenReturn(Optional.of(Datos.rol(RolCodigo.TECNICO)));
+
+        ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
+                () -> service.registrar(new Registro("Andrea", "Chávez", "andrea@hols.test", "12345678", "TECNICO")));
+
+        assertEquals(CodigoError.PASSWORD_DEBIL, error.getCodigo());
+        verify(usuarioDAO, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void alEditarTampocoSeAceptaUnaContrasenaDebil() {
+        Usuario tecnico = Datos.usuario(5, RolCodigo.TECNICO);
+        when(usuarioDAO.findByIdUsuarioAndIdEmpresaSoporte(5, Datos.EMPRESA)).thenReturn(Optional.of(tecnico));
+
+        ReglaNegocioException error = assertThrows(ReglaNegocioException.class,
+                () -> service.editar(5, new Edicion(null, null, null, "password", null, null)));
+
+        assertEquals(CodigoError.PASSWORD_DEBIL, error.getCodigo());
+        verify(usuarioDAO, never()).saveAndFlush(any());
+    }
+
+    @Test
     void elCorreoNoSePuedeRepetir() {
         when(usuarioDAO.existsByEmailIgnoreCase("kevin@hols.test")).thenReturn(true);
 

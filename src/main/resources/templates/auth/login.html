@@ -34,6 +34,9 @@
             <div class="aviso aviso-error" th:if="${param.error}" role="alert">
                 <span>Correo o contraseña incorrectos.</span>
             </div>
+            <div class="aviso aviso-error" th:if="${param.bloqueado}" role="alert">
+                <span>Demasiados intentos fallidos. Por seguridad, espera 15 minutos e inténtalo de nuevo.</span>
+            </div>
             <div class="aviso aviso-error" th:if="${param.inactivo}" role="alert">
                 <span>Tu usuario está inactivo. Comunícate con el administrador.</span>
             </div>

@@ -55,13 +55,13 @@
                             <div class="barra-apilada" role="img"
                                  th:attr="aria-label=${c.cliente} + ': ' + ${c.asignados} + ' asignados, ' + ${c.disponibles} + ' disponibles, ' + ${c.enReparacion} + ' en reparación, ' + ${c.descartados} + ' descartados'">
                                 <span class="tramo punto-asignado"
-                                      th:style="'width:' + ${@fmt.porcentaje(c.asignados, maximo)} + '%'"></span>
+                                      th:with="ancho=${@fmt.porcentaje(c.asignados, maximo)}" th:data-ancho="${ancho}"></span>
                                 <span class="tramo punto-disponible"
-                                      th:style="'width:' + ${@fmt.porcentaje(c.disponibles, maximo)} + '%'"></span>
+                                      th:with="ancho=${@fmt.porcentaje(c.disponibles, maximo)}" th:data-ancho="${ancho}"></span>
                                 <span class="tramo punto-en-reparacion"
-                                      th:style="'width:' + ${@fmt.porcentaje(c.enReparacion, maximo)} + '%'"></span>
+                                      th:with="ancho=${@fmt.porcentaje(c.enReparacion, maximo)}" th:data-ancho="${ancho}"></span>
                                 <span class="tramo punto-descartado"
-                                      th:style="'width:' + ${@fmt.porcentaje(c.descartados, maximo)} + '%'"></span>
+                                      th:with="ancho=${@fmt.porcentaje(c.descartados, maximo)}" th:data-ancho="${ancho}"></span>
                             </div>
                         </div>
                     </section>

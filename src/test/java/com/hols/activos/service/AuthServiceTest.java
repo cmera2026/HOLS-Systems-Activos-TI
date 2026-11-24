@@ -9,16 +9,19 @@ import com.hols.activos.dao.EmpresaSoporteDAO;
 import com.hols.activos.dao.SesionBdDAO;
 import com.hols.activos.dao.UsuarioDAO;
 import com.hols.activos.exception.CredencialesInvalidasException;
+import com.hols.activos.exception.CuentaBloqueadaException;
 import com.hols.activos.model.EmpresaSoporte;
 import com.hols.activos.model.Permiso;
 import com.hols.activos.model.Usuario;
 import com.hols.activos.model.dto.AuthDTO.Login;
 import com.hols.activos.model.dto.AuthDTO.Sesion;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -61,7 +64,8 @@ class AuthServiceTest {
 
     @BeforeEach
     void preparar() {
-        service = new AuthService(usuarioDAO, empresaDAO, auditoriaDAO, sesionBd, encoder, jwtService, contexto);
+        service = new AuthService(usuarioDAO, empresaDAO, auditoriaDAO, sesionBd, encoder, jwtService, contexto,
+                new IntentosLoginService(5, 15));
     }
 
     private Usuario coordinadorConPermisos() {
@@ -122,6 +126,28 @@ class AuthServiceTest {
                 () -> service.login(new Login("coordinador@hols.test", CLAVE), IP));
 
         assertEquals(CodigoError.USUARIO_INACTIVO, error.getCodigo());
+    }
+
+    @Test
+    @DisplayName("Tras 5 claves incorrectas ni la clave correcta entra: 429 CUENTA_BLOQUEADA")
+    void cuandoFallaCincoVeces_niLaClaveCorrectaEntra() {
+        // GIVEN: un atacante prueba 5 contraseñas al azar
+        when(usuarioDAO.buscarParaLogin("coordinador@hols.test")).thenReturn(Optional.of(coordinadorConPermisos()));
+        for (int i = 1; i <= 5; i++) {
+            String intento = "clave" + i;
+            assertThrows(CredencialesInvalidasException.class,
+                    () -> service.login(new Login("coordinador@hols.test", intento), IP));
+        }
+
+        // WHEN: aunque acierte la contraseña en el 6.º intento
+        CuentaBloqueadaException error = assertThrows(CuentaBloqueadaException.class,
+                () -> service.login(new Login("coordinador@hols.test", CLAVE), IP));
+
+        // THEN: queda bloqueado 15 minutos y nunca se le entrega un token
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, error.getStatus());
+        assertEquals(CodigoError.CUENTA_BLOQUEADA, error.getCodigo());
+        assertEquals(15L, error.getDetalle().get("minutos_restantes"));
+        verify(auditoriaDAO, never()).registrarAcceso(any(), any(), anyString(), any());
     }
 
     @Test
