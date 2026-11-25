@@ -50,3 +50,6 @@ seguridad/reporte-zap/
 
 # Clave con la que Prometheus lee las métricas de Render
 monitoreo/clave-monitoreo.txt
+
+# Documentos del curso (Word, Excel, PDF): se entregan aparte, no van al repositorio
+documentacion/
