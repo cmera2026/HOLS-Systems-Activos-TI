@@ -1,0 +1,26 @@
+# Prometheus en la PC del equipo: lee las métricas del sistema publicado en Render.
+# La clave va en clave-monitoreo.txt (no se sube a GitHub, ver .gitignore).
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+rule_files:
+  - alertas.yml
+
+scrape_configs:
+  - job_name: hols-activos
+    scheme: https
+    metrics_path: /actuator/prometheus
+    basic_auth:
+      username: prometheus
+      password_file: clave-monitoreo.txt
+    static_configs:
+      - targets: ["hols-activos.onrender.com"]
+        labels:
+          entorno: render
+
+  # Salud del servidor (CPU, RAM, disco): Node Exporter en WSL Ubuntu, si está instalado.
+  # En Render no se puede instalar, por eso es aparte.
+  - job_name: servidor-linux
+    static_configs:
+      - targets: ["localhost:9100"]

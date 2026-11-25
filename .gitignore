@@ -47,3 +47,6 @@ seguridad/reporte-zap/
 # Archivos temporales del análisis de SonarQube
 .sonar/
 .scannerwork/
+
+# Clave con la que Prometheus lee las métricas de Render
+monitoreo/clave-monitoreo.txt

@@ -1,0 +1,101 @@
+# Umbrales de la matriz de monitoreo (sesión 31, semáforo: advertencia / crítico)
+groups:
+  - name: hols-activos
+    rules:
+      - alert: SistemaCaido
+        expr: up{job="hols-activos"} == 0
+        for: 2m
+        labels: { severidad: critica }
+        annotations:
+          resumen: "HOLS Activos no responde"
+          accion: "Revisar Logs y Events en Render; reiniciar el servicio"
+
+      - alert: LatenciaAdvertencia
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job="hols-activos", uri!~"/actuator.*"}[5m]))) > 0.5
+        for: 5m
+        labels: { severidad: advertencia }
+        annotations:
+          resumen: "El p95 de las peticiones pasa de 500 ms"
+          accion: "Ver qué URI es lenta en Grafana y revisar sus consultas a la BD"
+
+      - alert: LatenciaCritica
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job="hols-activos", uri!~"/actuator.*"}[5m]))) > 1
+        for: 5m
+        labels: { severidad: critica }
+        annotations:
+          resumen: "El 95% de las peticiones tarda más de 1 s"
+          accion: "Ver qué URI es lenta en Grafana y revisar sus consultas a la BD"
+
+      - alert: ErroresAdvertencia
+        expr: sum(rate(http_server_requests_seconds_count{job="hols-activos", status=~"5.."}[5m])) / sum(rate(http_server_requests_seconds_count{job="hols-activos"}[5m])) > 0.01
+        for: 5m
+        labels: { severidad: advertencia }
+        annotations:
+          resumen: "Más del 1% de las peticiones termina en error 5xx"
+          accion: "Buscar 'Error no controlado' en los logs de Render"
+
+      - alert: MuchosErrores5xx
+        expr: sum(rate(http_server_requests_seconds_count{job="hols-activos", status=~"5.."}[5m])) / sum(rate(http_server_requests_seconds_count{job="hols-activos"}[5m])) > 0.05
+        for: 5m
+        labels: { severidad: critica }
+        annotations:
+          resumen: "Más del 5% de las peticiones termina en error 5xx"
+          accion: "Buscar 'Error no controlado' en los logs de Render"
+
+      - alert: CpuAdvertencia
+        expr: process_cpu_usage{job="hols-activos"} > 0.70
+        for: 5m
+        labels: { severidad: advertencia }
+        annotations:
+          resumen: "CPU del sistema sobre 70% por 5 minutos (crítico al 85%)"
+          accion: "Ver peticiones por segundo y qué página las genera"
+
+      - alert: CpuAlta
+        expr: process_cpu_usage{job="hols-activos"} > 0.85
+        for: 5m
+        labels: { severidad: critica }
+        annotations:
+          resumen: "CPU del sistema sobre 85% por 5 minutos"
+          accion: "Ver peticiones por segundo; si es tráfico real, subir de plan"
+
+      - alert: MemoriaJvmAlta
+        expr: sum(jvm_memory_used_bytes{job="hols-activos", area="heap"}) / sum(jvm_memory_max_bytes{job="hols-activos", area="heap"}) > 0.75
+        for: 5m
+        labels: { severidad: advertencia }
+        annotations:
+          resumen: "La memoria heap de Java pasa el 75% (crítico al 90%)"
+          accion: "Revisar reportes pesados (Excel/PDF); reiniciar si no baja"
+
+      - alert: MemoriaJvmCritica
+        expr: sum(jvm_memory_used_bytes{job="hols-activos", area="heap"}) / sum(jvm_memory_max_bytes{job="hols-activos", area="heap"}) > 0.90
+        for: 5m
+        labels: { severidad: critica }
+        annotations:
+          resumen: "La memoria heap de Java pasa el 90%"
+          accion: "Reiniciar el servicio y revisar qué reporte la llenó"
+
+      - alert: PoolBdAgotado
+        expr: hikaricp_connections_pending{job="hols-activos"} > 0
+        for: 2m
+        labels: { severidad: critica }
+        annotations:
+          resumen: "Hay peticiones esperando conexión a la BD"
+          accion: "Ver consultas lentas; subir DATABASE_POOL_SIZE si hace falta"
+
+  - name: servidor-linux
+    rules:
+      - alert: DiscoAdvertencia
+        expr: (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}) > 0.80
+        for: 10m
+        labels: { severidad: advertencia }
+        annotations:
+          resumen: "Disco sobre 80%"
+          accion: "Borrar logs viejos y archivos temporales"
+
+      - alert: DiscoCritico
+        expr: (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}) > 0.90
+        for: 10m
+        labels: { severidad: critica }
+        annotations:
+          resumen: "Disco sobre 90%"
+          accion: "Liberar espacio ya: la app y la BD pueden detenerse"
