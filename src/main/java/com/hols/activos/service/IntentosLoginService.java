@@ -3,6 +3,7 @@ package com.hols.activos.service;
 import com.google.common.base.Ticker;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
+import com.hols.activos.util.DatosPersonales;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -71,8 +72,9 @@ public class IntentosLoginService {
         int fallos = (previo == null ? 0 : previo.fallos()) + 1;
         if (fallos >= maxIntentos) {
             registros.put(clave, new Registro(fallos, reloj.read() + bloqueo.toNanos()));
+            // El correo va enmascarado: es un dato personal (Ley N.° 29733)
             log.warn("Correo {} bloqueado {} min tras {} intentos fallidos (último desde {})",
-                    clave, bloqueo.toMinutes(), fallos, ip);
+                    DatosPersonales.correo(clave), bloqueo.toMinutes(), fallos, ip);
         } else {
             registros.put(clave, new Registro(fallos, 0));
         }
