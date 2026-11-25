@@ -1,4 +1,4 @@
-# Arranca Prometheus (http://localhost:9090) y Grafana (http://localhost:3000)
+﻿# Arranca Prometheus (http://localhost:9090) y Grafana (http://localhost:3000)
 # cada uno en su ventana. Los programas viven fuera del proyecto, en C:\UTP\herramientas.
 $herr = "C:\UTP\herramientas"
 $aqui = $PSScriptRoot
@@ -16,9 +16,10 @@ New-Item -ItemType Directory -Force "$herr\datos-grafana", "$herr\datos-promethe
 Start-Process -FilePath "$($prom.FullName)\prometheus.exe" -WorkingDirectory $aqui -ArgumentList @(
     "--config.file=prometheus.yml",
     "--storage.tsdb.path=$herr\datos-prometheus",
-    "--storage.tsdb.retention.time=30d")
+    "--storage.tsdb.retention.time=30d",
+    "--web.enable-lifecycle")
 
-# Grafana: la conexión a Prometheus y el tablero se cargan solos (provisioning)
+# Grafana: la conexiÃ³n a Prometheus y el tablero se cargan solos (provisioning)
 $env:GF_PATHS_PROVISIONING = "$aqui\grafana\provisioning"
 $env:GF_PATHS_DATA = "$herr\datos-grafana"
 $env:HOLS_DASHBOARDS = "$aqui\grafana\dashboards"
@@ -27,3 +28,4 @@ Start-Process -FilePath "$($graf.FullName)\bin\grafana.exe" -WorkingDirectory $g
     "server", "--homepath", $graf.FullName)
 
 Write-Host "Prometheus: http://localhost:9090   Grafana: http://localhost:3000 (admin / admin la primera vez)"
+
