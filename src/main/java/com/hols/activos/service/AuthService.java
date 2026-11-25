@@ -15,6 +15,7 @@ import com.hols.activos.model.dto.AuthDTO.Empresa;
 import com.hols.activos.model.dto.AuthDTO.Login;
 import com.hols.activos.model.dto.AuthDTO.Sesion;
 import com.hols.activos.model.dto.AuthDTO.UsuarioSesion;
+import com.hols.activos.util.DatosPersonales;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -72,7 +73,7 @@ public class AuthService {
         // Bloqueado por fuerza bruta: ni se revisa la contraseña (aunque sea la correcta)
         intentos.bloqueoRestante(email).ifPresent(resta -> {
             long minutos = Math.max(1, (resta.toSeconds() + 59) / 60);
-            log.warn("Login rechazado: {} sigue bloqueado {} min más (desde {})", email, minutos, ip);
+            log.warn("Login rechazado: {} sigue bloqueado {} min más (desde {})", DatosPersonales.correo(email), minutos, ip);
             throw new CuentaBloqueadaException(CodigoError.CUENTA_BLOQUEADA, mensajeBloqueo(minutos), minutos);
         });
 
@@ -81,7 +82,7 @@ public class AuthService {
         boolean claveCorrecta = passwordEncoder.matches(credenciales.password(), hash);
 
         if (usuario == null || !claveCorrecta) {
-            log.warn("Login fallido para {} desde {}", email, ip);
+            log.warn("Login fallido para {} desde {}", DatosPersonales.correo(email), ip);
             intentos.registrarFallo(email, ip);
             throw new CredencialesInvalidasException(CodigoError.CREDENCIALES_INVALIDAS, MENSAJE_CREDENCIALES);
         }
