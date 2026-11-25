@@ -1,9 +1,13 @@
 package com.hols.activos.service;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.google.common.base.Ticker;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicLong;
@@ -116,5 +120,26 @@ class IntentosLoginServiceTest {
 
         // THEN
         assertThat(intentos.bloqueoRestante("gerente@hols.test")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("El aviso de bloqueo del log no muestra el correo completo (Ley N.° 29733)")
+    void cuandoSeBloquea_elLogEnmascaraElCorreo() {
+        // GIVEN: se escucha lo que escribe el servicio en el log
+        Logger logger = (Logger) LoggerFactory.getLogger(IntentosLoginService.class);
+        ListAppender<ILoggingEvent> eventos = new ListAppender<>();
+        eventos.start();
+        logger.addAppender(eventos);
+        try {
+            // WHEN
+            fallar(5);
+
+            // THEN
+            assertThat(eventos.list).hasSize(1);
+            String mensaje = eventos.list.get(0).getFormattedMessage();
+            assertThat(mensaje).contains("c***@hols.test").doesNotContain(CORREO);
+        } finally {
+            logger.detachAppender(eventos);
+        }
     }
 }
