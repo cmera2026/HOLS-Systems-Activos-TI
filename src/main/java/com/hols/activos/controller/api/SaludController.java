@@ -17,7 +17,7 @@ public class SaludController {
         this.service = service;
     }
 
-    /** Público, para el healthcheck de Railway. Responde 503 si la BD no está. */
+    /** Público, para el healthcheck de Render. Responde 503 si la BD no está. */
     @GetMapping(ApiRutas.SALUD)
     public ResponseEntity<Map<String, String>> salud() {
         boolean bdOk = service.baseDeDatosDisponible();

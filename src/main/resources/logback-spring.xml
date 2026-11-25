@@ -8,7 +8,7 @@
     <property name="PATRON_ARCHIVO"
               value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{peticion:-}] %logger{36} - %msg%n"/>
 
-    <!-- En Railway todo sale por consola; en local además queda un archivo diario -->
+    <!-- En Render todo sale por consola; en local además queda un archivo diario -->
     <springProfile name="!prod">
         <appender name="ARCHIVO" class="ch.qos.logback.core.rolling.RollingFileAppender">
             <file>${LOG_DIR}/hols-activos.log</file>

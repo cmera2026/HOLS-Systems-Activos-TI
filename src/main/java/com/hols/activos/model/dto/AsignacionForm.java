@@ -35,7 +35,7 @@ public class AsignacionForm {
     private Integer idTecnico;
 
     // Que no sea futura lo revisa AsignacionService con la hora de Lima;
-    // @PastOrPresent usaría la zona del servidor (UTC en Railway)
+    // @PastOrPresent usaría la zona del servidor (UTC en Render)
     @NotNull(message = "Indica la fecha y hora de entrega")
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private LocalDateTime fechaAsignacion;

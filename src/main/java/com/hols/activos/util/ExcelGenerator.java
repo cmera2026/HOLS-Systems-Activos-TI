@@ -30,7 +30,7 @@ import java.util.Map;
  * Arma reportes .xlsx con el estilo del sistema (encabezado azul #0066CC).
  * <p>
  * El ancho de columna se calcula por la longitud del texto: autoSizeColumn
- * necesita fuentes instaladas y en el contenedor de Railway no las hay.
+ * necesita fuentes instaladas y en el contenedor de Render no las hay.
  */
 @Component
 public class ExcelGenerator {
