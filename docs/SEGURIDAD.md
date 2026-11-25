@@ -54,7 +54,7 @@ Hay tres capas, de afuera hacia adentro:
 2. **BD, llaves foráneas compuestas:** el cliente propietario de un equipo, el colaborador de una asignación y la asignación de un documento tienen que coincidir con su tenant o equipo, o la BD rechaza el INSERT.
 3. **BD, triggers:** al asignar se valida que cliente, técnico y coordinador sean de la misma empresa que el equipo.
 
-**Opcional (Row Level Security):** la sección 6 del script 01 trae políticas listas para Supabase. Para usarlas, el backend debe conectarse con un rol que no sea dueño de las tablas y hacer `set_config('app.id_empresa_soporte', <id>, true)` en cada transacción.
+**Opcional (Row Level Security):** la sección 6 del script 01 trae políticas listas para activar. Para usarlas, el backend debe conectarse con un rol que no sea dueño de las tablas y hacer `set_config('app.id_empresa_soporte', <id>, true)` en cada transacción.
 
 ## Páginas web (Vista Thymeleaf)
 
@@ -99,7 +99,7 @@ La aplicación se conecta como `hols_app` (`database/HS_BD_03_usuario_app.sql`):
 
 ## Respaldo (RNF-F02, RNF-F03)
 
-- Supabase hace un respaldo diario automático. Antes de cada despliegue importante, además, se saca un `pg_dump` manual.
+- En Render gratis no hay respaldo automático: antes de cada despliegue importante se saca un `pg_dump` manual con la External Database URL (con el plan pagado Render guarda respaldos diarios).
 - Objetivo de recuperación: menos de 4 horas (RTO).
 
 ## Escaneo con OWASP ZAP (17/11/2026)

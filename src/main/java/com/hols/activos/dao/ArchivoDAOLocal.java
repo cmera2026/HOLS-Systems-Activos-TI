@@ -18,7 +18,7 @@ import java.util.Optional;
  * Archivos en una carpeta del servidor (STORAGE_DIR). Pensado para desarrollo
  * mientras no se tenga la cuenta de Supabase.
  * <p>
- * Ojo en Railway: el disco del contenedor se borra en cada despliegue, así que
+ * Ojo en Render: el disco del contenedor se borra en cada despliegue, así que
  * ahí haría falta un volumen o pasar a Supabase Storage.
  */
 @Repository

@@ -19,7 +19,7 @@ import java.util.UUID;
  * Si QR_BASE_URL está vacío (pruebas en la red local, donde la IP la da el DHCP
  * y cambia), el QR usa la misma dirección con la que se abrió el sistema: si el
  * celular entró por http://192.168.18.44:8080, el QR apunta ahí. En producción
- * QR_BASE_URL se fija con la URL de Railway, porque las etiquetas impresas no
+ * QR_BASE_URL se fija con la URL de Render, porque las etiquetas impresas no
  * pueden depender de la dirección de quien las imprimió.
  */
 @Service
