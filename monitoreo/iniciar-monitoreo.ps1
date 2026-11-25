@@ -9,6 +9,9 @@ if (-not (Test-Path "$aqui\clave-monitoreo.txt")) {
     throw "Falta clave-monitoreo.txt: copia MONITOREO_CLAVE y corre  Get-Clipboard | Set-Content -NoNewline monitoreo\clave-monitoreo.txt"
 }
 
+# Carpetas de datos (Grafana no las crea solo)
+New-Item -ItemType Directory -Force "$herr\datos-grafana", "$herr\datos-prometheus" | Out-Null
+
 # Prometheus: lee prometheus.yml y alertas.yml de esta carpeta
 Start-Process -FilePath "$($prom.FullName)\prometheus.exe" -WorkingDirectory $aqui -ArgumentList @(
     "--config.file=prometheus.yml",
