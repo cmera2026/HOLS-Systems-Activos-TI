@@ -1,6 +1,6 @@
 # Base de datos
 
-PostgreSQL 16 en Supabase. El diseño completo (plantilla lógica, normalización, diccionario de datos y pruebas) está en `HS_BD_Diseno_Logico_Fisico.docx`. Aquí va lo que un desarrollador necesita saber para programar contra la BD.
+PostgreSQL 18 en Render (16 o superior en local). El diseño completo (plantilla lógica, normalización, diccionario de datos y pruebas) está en `HS_BD_Diseno_Logico_Fisico.docx`. Aquí va lo que un desarrollador necesita saber para programar contra la BD.
 
 ## Tablas (18)
 

@@ -260,4 +260,4 @@ Solo lectura: no hay POST, PATCH ni DELETE. Aunque alguien lo intentara, la BD l
 
 ## Salud
 
-`GET /salud` → `{ "estado": "ok", "bd": "ok" }` (sin autenticación, para Railway).
+`GET /salud` → `{ "estado": "ok", "bd": "ok" }` (sin autenticación). Render usa `/actuator/health` para su chequeo de salud.

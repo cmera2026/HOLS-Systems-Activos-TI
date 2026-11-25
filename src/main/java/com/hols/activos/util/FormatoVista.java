@@ -13,7 +13,7 @@ import java.util.Locale;
 /**
  * Formatos que usan las plantillas: ${@fmt.fechaHora(...)}.
  * Las fechas se muestran siempre en hora de Lima, aunque el servidor
- * (Railway) corra en UTC.
+ * (Render) corra en UTC.
  */
 @Component("fmt")
 public class FormatoVista {

@@ -8,7 +8,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 
-/** Chequeo para Railway: la app responde y la BD acepta conexiones. */
+/** Chequeo para Render: la app responde y la BD acepta conexiones. */
 @Service
 public class SaludService {
 

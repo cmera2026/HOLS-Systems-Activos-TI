@@ -14,7 +14,8 @@ auditoría de todas las operaciones y reportes en pantalla, Excel y PDF.
 |---|---|
 | Lenguaje y framework | Java 21 · Spring Boot 4.1 (Spring MVC, Spring Security, Spring Data JPA, Bean Validation) |
 | Vista | Thymeleaf + HTML/CSS/JS propios (diseño del prototipo UX/UI, responsive) |
-| Base de datos | PostgreSQL 16+ (local o Supabase) |
+| Base de datos | PostgreSQL 16+ en local · PostgreSQL 18 en Render |
+| Despliegue y monitoreo | Docker · Render · Spring Boot Actuator + Micrometer · Prometheus · Grafana |
 | Librerías | Google Guava · Apache POI (Excel) · Apache Commons Lang · Logback · ZXing (QR) · OpenPDF (actas y reportes) |
 | Pruebas | JUnit 5 · Mockito · Spring MockMvc |
 
@@ -142,7 +143,7 @@ La API REST está documentada en `docs/API.md` (`/api/v1`, autenticación con JW
 | `FRONTEND_URL` | Orígenes permitidos (CORS) para la API | `http://localhost:5500` |
 | `PORT` | Puerto del servidor | `8080` |
 
-En local se leen del archivo `.env`; en Railway se cargan en *Variables* del servicio.
+En local se leen del archivo `.env`; en Render se cargan en *Environment* del servicio (ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)).
 
 ## Seguridad (checklist de la Sesión 17)
 
@@ -157,7 +158,8 @@ En local se leen del archivo `.env`; en Railway se cargan en *Variables* del ser
 
 ## Notas
 
-- Los archivos (actas, facturas, fotos) se guardan en `./almacenamiento`. Para producción en Railway hay que
-  montar un volumen en esa carpeta o pasar a Supabase Storage (nueva implementación de `ArchivoDAO`).
+- Sistema publicado: https://hols-activos.onrender.com (Render, plan gratis: se duerme tras 15 min sin uso).
+- Los archivos (actas, facturas, fotos) se guardan en `./almacenamiento`. En Render el disco se borra en cada
+  despliegue: para conservarlos hay que pasar a Supabase Storage (nueva implementación de `ArchivoDAO`).
 - Los roles y permisos (`roles`, `rol_permiso`) son globales en el esquema: un cambio en la matriz aplica a todas
   las empresas de soporte.

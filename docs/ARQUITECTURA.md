@@ -11,7 +11,7 @@ flowchart LR
     U1[Coordinador / Gerente / Admin / Auditor<br/>navegador de escritorio] -- HTTPS + sesión --> APP
     U2[Técnico de campo<br/>navegador del celular] -- HTTPS + sesión --> APP
     M[App móvil u otro cliente] -- HTTPS + JWT --> APP
-    APP[Aplicación Spring Boot<br/>Vista Thymeleaf + API REST<br/>Railway] -- SQL con parámetros<br/>usuario hols_app --> DB[(PostgreSQL 16<br/>Supabase)]
+    APP[Aplicación Spring Boot<br/>Vista Thymeleaf + API REST<br/>Render · Docker] -- SQL con parámetros<br/>usuario hols_app --> DB[(PostgreSQL 18<br/>Render)]
     APP -- guardar / leer --> ST[(Archivos<br/>carpeta local o Supabase Storage)]
 ```
 
@@ -84,14 +84,15 @@ El `set_config(..., true)` solo dura hasta el final de la transacción; por eso 
 
 | Variable | Ejemplo | Para qué |
 |---|---|---|
-| `DATABASE_URL` | `jdbc:postgresql://...pooler.supabase.com:5432/postgres` | Conexión JDBC (con el pooler en modo transacción agregar `?prepareThreshold=0`) |
+| `DATABASE_URL` | `jdbc:postgresql://localhost:5432/hols_activos` | Conexión JDBC. En Render no se usa: el perfil `prod` la arma con `DB_HOST`, `DB_PORT` y `DB_NAME` |
 | `DATABASE_USER` / `DATABASE_PASSWORD` | `hols_app` / ... | Usuario de mínimo privilegio |
 | `JWT_SECRET` | cadena aleatoria de 32+ caracteres | Firmar los tokens de la API |
 | `JWT_EXPIRES_MIN` | `30` | Vigencia del token (RNF-S05) |
 | `STORAGE_TIPO` / `STORAGE_DIR` | `local` / `./almacenamiento` | Dónde se guardan los archivos |
-| `QR_BASE_URL` | `https://hols-activos.up.railway.app/q/` | URL que se codifica en cada QR (+ `codigo_qr`) |
+| `QR_BASE_URL` | `https://hols-activos.onrender.com/q/` | URL que se codifica en cada QR (+ `codigo_qr`). Vacía = la dirección con la que se abrió el sistema |
 | `FRONTEND_URL` | `https://otra-app.example` | Orígenes permitidos (CORS) para la API |
-| `PORT` | `8080` | Puerto (Railway lo asigna solo) |
+| `PORT` | `8080` | Puerto (Render lo asigna solo: 10000) |
+| `MONITOREO_USUARIO` / `MONITOREO_CLAVE` | `prometheus` / ... | Usuario y clave con los que Prometheus lee `/actuator/prometheus` |
 | `SPRING_PROFILES_ACTIVE` | `prod` | En producción los logs van solo a consola |
 
 En local se leen del archivo `.env` (lo crea `scripts/preparar-bd-local.ps1`).
@@ -104,7 +105,9 @@ HOLS-Systems-Activos-TI/
 ├── README.md
 ├── database/                 # 01 esquema · 02 datos de prueba · 03 usuario hols_app · 04 clientes de ejemplo
 ├── docs/                     # esta documentación
-├── scripts/                  # preparar-bd-local.ps1
+├── scripts/                  # preparar-bd-local.ps1 · crear-certificado-local.ps1
+├── monitoreo/                # prometheus.yml · alertas.yml · tablero de Grafana · iniciar-monitoreo.ps1
+├── Dockerfile · render.yaml  # despliegue en Render (ver DESPLIEGUE.md)
 └── src/
     ├── main/java/com/hols/activos/
     │   ├── controller/web/   # Panel, Equipo, FichaEquipo, Asignacion, Cliente, Escanear, Reporte, Usuario, Auditoria, Login
@@ -133,9 +136,10 @@ HOLS-Systems-Activos-TI/
 
 | Paso | Dónde | Detalle |
 |---|---|---|
-| 1 | Supabase | Crear el proyecto y correr en el SQL Editor los scripts 01 y 03 (03 con la clave de `hols_app`) |
-| 2 | Railway | Conectar el repositorio, cargar las variables de entorno y desplegar (detecta Maven y Java 21) |
-| 3 | Archivos | Montar un volumen de Railway en `STORAGE_DIR` o pasar a Supabase Storage: el disco del contenedor se borra en cada despliegue |
+| 1 | Render | New → Blueprint con este repositorio: `render.yaml` crea la BD `hols-activos-bd` y el servicio web Docker `hols-activos` |
+| 2 | Render | Llenar `DATABASE_PASSWORD`, `MONITOREO_CLAVE` y `FRONTEND_URL`; `JWT_SECRET` la genera Render |
+| 3 | PC | Cargar con `psql` y la External Database URL los scripts 01 y 03 (03 con la clave de `hols_app`), con `PGCLIENTENCODING=UTF8` |
+| 3b | Archivos | El disco del contenedor se borra en cada despliegue: para conservar actas y fotos, pasar a Supabase Storage (nueva implementación de `ArchivoDAO`) |
 | 4 | QR | Definir `QR_BASE_URL` con la URL pública **antes** de imprimir etiquetas |
 | 5 | Pruebas | Correr los scripts 02 y 04 solo en el ambiente de pruebas, nunca en producción |
 

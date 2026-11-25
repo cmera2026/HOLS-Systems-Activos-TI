@@ -6,7 +6,7 @@ import com.google.common.net.InetAddresses;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * IP real del cliente. En Railway la app está detrás de un proxy, así que
+ * IP real del cliente. En Render la app está detrás de un proxy, así que
  * se toma la primera IP de X-Forwarded-For.
  * <p>
  * Se valida el formato porque va a una columna INET: un valor inventado en la
