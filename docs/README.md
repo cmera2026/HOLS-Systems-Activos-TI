@@ -53,4 +53,6 @@ Toda la documentación del proyecto, ordenada por unidad del curso.
 
 ## Informe final
 
-El informe final en PDF se agrega en [informe/](informe/) antes de la entrega.
+| Documento | Archivo |
+|---|---|
+| Informe final del proyecto (PROY) | [informe/HOLS_Informe_Final.pdf](informe/HOLS_Informe_Final.pdf) · [docx](informe/HOLS_Informe_Final.docx) |
