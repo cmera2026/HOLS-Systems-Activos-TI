@@ -39,7 +39,7 @@ Toda la documentación del proyecto, ordenada por unidad del curso.
 
 | Documento | Archivo |
 |---|---|
-| Plan y casos de prueba | [CASOS_DE_PRUEBA.md](CASOS_DE_PRUEBA.md) *(pendiente)* |
+| Plan y casos de prueba | [CASOS_DE_PRUEBA.md](CASOS_DE_PRUEBA.md) |
 | Reporte de seguridad (OWASP Top 10, hallazgos y correcciones) | [SEGURIDAD.md](SEGURIDAD.md) |
 | Escaneo OWASP ZAP antes / después | [seguridad/ZAP_1_antes.html](seguridad/ZAP_1_antes.html) · [seguridad/ZAP_2_despues.html](seguridad/ZAP_2_despues.html) |
 | Dependency-Check antes / después | [seguridad/DependencyCheck_1_antes.html](seguridad/DependencyCheck_1_antes.html) · [seguridad/DependencyCheck_2_despues.html](seguridad/DependencyCheck_2_despues.html) |
