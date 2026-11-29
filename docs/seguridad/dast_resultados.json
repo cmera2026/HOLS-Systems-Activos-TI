@@ -1,0 +1,134 @@
+[
+ {
+  "owasp": "A02",
+  "control": "CSP en las páginas web",
+  "resultado": "PASA",
+  "evidencia": "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'…"
+ },
+ {
+  "owasp": "A02",
+  "control": "Anti-clickjacking (X-Frame-Options)",
+  "resultado": "PASA",
+  "evidencia": "X-Frame-Options: DENY"
+ },
+ {
+  "owasp": "A02",
+  "control": "X-Content-Type-Options",
+  "resultado": "PASA",
+  "evidencia": "X-Content-Type-Options: nosniff"
+ },
+ {
+  "owasp": "A02",
+  "control": "El servidor no revela su versión",
+  "resultado": "PASA",
+  "evidencia": "Server: (no se envía)"
+ },
+ {
+  "owasp": "A02",
+  "control": "Cookie de sesión HttpOnly + SameSite",
+  "resultado": "PASA",
+  "evidencia": "JSESSIONID; Path=/; HttpOnly; SameSite=Lax"
+ },
+ {
+  "owasp": "A01",
+  "control": "API sin token responde 401 en las 6 rutas",
+  "resultado": "PASA",
+  "evidencia": "/clientes=401, /equipos=401, /usuarios=401, /asignaciones=401, /auditoria=401, /auth/yo=401"
+ },
+ {
+  "owasp": "A01",
+  "control": "Página web sin sesión redirige al login",
+  "resultado": "PASA",
+  "evidencia": "GET /equipos -> 302"
+ },
+ {
+  "owasp": "A02",
+  "control": "Actuator no expuesto",
+  "resultado": "PASA",
+  "evidencia": "/actuator=302, /actuator/env=302, /actuator/heapdump=302"
+ },
+ {
+  "owasp": "A05",
+  "control": "Inyección SQL en el login (' OR '1'='1' --)",
+  "resultado": "PASA",
+  "evidencia": "HTTP 400, sin token"
+ },
+ {
+  "owasp": "A05",
+  "control": "Inyección con comentario (admin@hols.test' --)",
+  "resultado": "PASA",
+  "evidencia": "HTTP 400, sin token"
+ },
+ {
+  "owasp": "A07",
+  "control": "Mismo mensaje y tiempo si el correo existe o no",
+  "resultado": "PASA",
+  "evidencia": "'Correo o contraseña incorrectos.' en ambos · mediana 202 ms (existe) vs 201 ms (no existe)"
+ },
+ {
+  "owasp": "A07",
+  "control": "Login correcto entrega JWT que vence",
+  "resultado": "PASA",
+  "evidencia": "HTTP 200, expira_en_min=30"
+ },
+ {
+  "owasp": "A07",
+  "control": "Token con el rol cambiado a mano se rechaza",
+  "resultado": "PASA",
+  "evidencia": "GET /usuarios con rol ADMINISTRADOR falso -> 401"
+ },
+ {
+  "owasp": "A07",
+  "control": "Token sin firma (alg none) se rechaza",
+  "resultado": "PASA",
+  "evidencia": "GET /clientes -> 401"
+ },
+ {
+  "owasp": "A01",
+  "control": "Coordinador no puede listar usuarios (solo admin)",
+  "resultado": "PASA",
+  "evidencia": "GET /usuarios como COORDINADOR -> 403"
+ },
+ {
+  "owasp": "A01",
+  "control": "IDOR: cambiar el ID en la URL no muestra equipos de otra empresa",
+  "resultado": "PASA",
+  "evidencia": "2 equipos de otra empresa pedidos -> [404, 404]"
+ },
+ {
+  "owasp": "A05",
+  "control": "Inyección SQL en el buscador de equipos",
+  "resultado": "PASA",
+  "evidencia": "sin filtro: 21 equipos · con ' OR '1'='1: HTTP 200, 0 equipos"
+ },
+ {
+  "owasp": "A05",
+  "control": "XSS: la API responde JSON, no HTML ejecutable",
+  "resultado": "PASA",
+  "evidencia": "HTTP 200, Content-Type: application/json"
+ },
+ {
+  "owasp": "A10",
+  "control": "ID inválido: 400 en JSON sin stack trace",
+  "resultado": "PASA",
+  "evidencia": "HTTP 400: {\"error\":{\"codigo\":\"DATOS_INVALIDOS\",\"mensaje\":\"El valor 'abc' no es v"
+ },
+ {
+  "owasp": "A10",
+  "control": "JSON roto: no muestra detalles internos",
+  "resultado": "PASA",
+  "evidencia": "HTTP 400: {\"error\":{\"codigo\":\"DATOS_INVALIDOS\",\"mensaje\":\"La petición no es váli"
+ },
+ {
+  "owasp": "A02",
+  "control": "Método TRACE deshabilitado",
+  "resultado": "PASA",
+  "evidencia": "TRACE / -> 405"
+ },
+ {
+  "owasp": "A07",
+  "control": "Fuerza bruta: tras 5 fallos la clave correcta da 429",
+  "resultado": "PASA",
+  "evidencia": "intentos 1-5: [401, 401, 401, 401, 401] · 6.º con la clave correcta: 429 CUENTA_BLOQUEADA (15 min)"
+ }
+]
