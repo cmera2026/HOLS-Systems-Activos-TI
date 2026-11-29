@@ -53,3 +53,7 @@ monitoreo/clave-monitoreo.txt
 
 # Documentos del curso (Word, Excel, PDF): se entregan aparte, no van al repositorio
 documentacion/
+
+# Respaldos de la BD (scripts/respaldar-bd.ps1): nunca al repositorio
+respaldos/
+*.dump

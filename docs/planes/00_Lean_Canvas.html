@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Lean Canvas — Sistema Web de Gestión y Control de Activos TI Multicliente</title>
+<style>
+  :root{
+    --ink:#1f2430;
+    --sub:#5c6270;
+    --line:#d8dbe3;
+    --paper:#fbfaf7;
+
+    --c-problema:#ffd7d0;
+    --c-solucion:#dcd6fb;
+    --c-metricas:#cfc6fa;
+    --c-propuesta:#d4f3df;
+    --c-ventaja:#ffcf8c;
+    --c-canales:#ffb44d;
+    --c-segmentos:#c9e6ff;
+    --c-costos:#ffe9a8;
+    --c-ingresos:#d9d4fb;
+
+    --header-ink:#22261f;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    font-family:'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color:var(--ink);
+    padding:28px 20px 60px;
+  }
+  .wrap{max-width:1300px;margin:0 auto;}
+  .top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:24px;
+    margin-bottom:18px;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:14px;
+    flex-wrap:wrap;
+  }
+  .top h1{
+    font-size:22px;
+    margin:0 0 4px;
+    letter-spacing:.2px;
+  }
+  .top p{
+    margin:0;
+    color:var(--sub);
+    font-size:13px;
+  }
+  .meta{
+    font-size:12px;
+    color:var(--sub);
+    text-align:right;
+    line-height:1.5;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(10, 1fr);
+    grid-auto-rows: min-content;
+    gap:10px;
+  }
+  .cell{
+    border-radius:10px;
+    padding:14px 15px 16px;
+    border:1px solid rgba(0,0,0,0.06);
+    box-shadow:0 1px 2px rgba(0,0,0,0.04);
+  }
+  .cell h2{
+    font-size:12.5px;
+    text-transform:uppercase;
+    letter-spacing:.6px;
+    margin:0 0 9px;
+    color:var(--header-ink);
+    font-weight:700;
+  }
+  .cell ul{
+    margin:0;
+    padding-left:16px;
+  }
+  .cell li{
+    font-size:12.7px;
+    line-height:1.42;
+    margin-bottom:6px;
+  }
+  .cell li:last-child{margin-bottom:0;}
+  .cell p{
+    font-size:12.7px;
+    line-height:1.45;
+    margin:0 0 8px;
+  }
+  .quote{
+    font-style:italic;
+    font-size:13.5px;
+    line-height:1.5;
+    color:#1c3626;
+  }
+  table.pricing{
+    width:100%;
+    border-collapse:collapse;
+    font-size:11.8px;
+    margin-top:4px;
+  }
+  table.pricing th, table.pricing td{
+    text-align:left;
+    padding:4px 5px;
+    border-bottom:1px solid rgba(0,0,0,0.12);
+  }
+  table.pricing th{font-weight:700;}
+  .note{
+    font-size:11px;
+    color:#4a4a3a;
+    margin-top:6px;
+    font-style:italic;
+  }
+  .badge{
+    display:inline-block;
+    font-size:10px;
+    font-weight:700;
+    padding:2px 7px;
+    border-radius:20px;
+    background:rgba(0,0,0,0.08);
+    margin-bottom:6px;
+  }
+
+  /* column spans (10-col grid, like the reference board) */
+  .problema     { grid-column: 1 / 3;  grid-row: 1 / 3; background:var(--c-problema);}
+  .solucion     { grid-column: 3 / 5;  grid-row: 1 / 2; background:var(--c-solucion);}
+  .metricas     { grid-column: 3 / 5;  grid-row: 2 / 3; background:var(--c-metricas);}
+  .propuesta    { grid-column: 5 / 7;  grid-row: 1 / 3; background:var(--c-propuesta);}
+  .ventaja      { grid-column: 7 / 9;  grid-row: 1 / 2; background:var(--c-ventaja);}
+  .canales      { grid-column: 7 / 9;  grid-row: 2 / 3; background:var(--c-canales);}
+  .segmentos    { grid-column: 9 / 11; grid-row: 1 / 3; background:var(--c-segmentos);}
+  .costos       { grid-column: 1 / 6;  grid-row: 3 / 4; background:var(--c-costos);}
+  .ingresos     { grid-column: 6 / 11; grid-row: 3 / 4; background:var(--c-ingresos);}
+
+  @media (max-width:900px){
+    .grid{grid-template-columns: 1fr 1fr;}
+    .problema,.solucion,.metricas,.propuesta,.ventaja,.canales,.segmentos,.costos,.ingresos{
+      grid-column: span 2;
+      grid-row: auto;
+    }
+  }
+
+  .footer-tag{
+    margin-top:16px;
+    font-size:11px;
+    color:var(--sub);
+    text-align:center;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div>
+      <h1>Lean Canvas — HOLS SYSTEMS PERÚ</h1><p style='font-size:13px;margin:8px 0 0;'>Sistema Web de Gestión y Control de Activos TI Multicliente</p>
+      <p>Modelo SaaS multi-tenant para HOLS SYSTEMS PERÚ - Empresa que gestiona 3,500+ equipos TI de múltiples clientes corporativos</p>
+    </div>
+    <div class="meta">
+      UTP (Código: HS-2026-009) · Gestión de Proyectos de Software<br>
+      Versión 1.0 — Setiembre 2026 · HOLS SYSTEMS PERÚ
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <div class="cell problema">
+      <h2>Problema</h2>
+      <ul>
+        <li>La gestión de activos TI (laptops, PCs, celulares, monitores, impresoras) se lleva en Excel, documentos sueltos o registros manuales — y el problema no es la herramienta en sí (alguien muy organizado puede llevarla bien), sino lo fácil que es que falle: basta un descuido, una fila borrada o una persona con poco manejo de Excel para que la información se desordene o se pierda.</li>
+        <li>Cuando eso pasa, ya no se sabe rápido qué equipo tiene cada empresa cliente, quién lo tiene asignado, cuáles están libres o dónde quedaron.</li>
+        <li>Actas de entrega, devoluciones, facturas y garantías también se pierden o quedan sueltas en correos y carpetas, sin quedar ligadas al equipo.</li>
+      </ul>
+    </div>
+
+    <div class="cell solucion">
+      <h2>Solución</h2>
+      <ul>
+        <li>Una plataforma web donde cada empresa de soporte TI tiene su propio espacio, separado del de otras empresas que también usan el sistema.</li>
+        <li>Se registra cada equipo, quién lo tiene, en qué estado está y a qué empresa cliente pertenece.</li>
+        <li>Cada equipo tiene un QR: al escanearlo se ve su estado, historial y los documentos que tenga (actas, facturas, etc.).</li>
+        <li>Queda guardado todo lo que le ha pasado al equipo: asignaciones, cambios de estado, mantenimientos.</li>
+      </ul>
+    </div>
+
+    <div class="cell metricas">
+      <h2>Métricas clave</h2>
+      <ul>
+        <li>Cuántas empresas de soporte están usando la plataforma.</li>
+        <li>Cuántos equipos se han registrado y cuántos ya tienen su QR puesto.</li>
+        <li>Cuántas veces se escanea un QR (para ver si de verdad se usa esa parte).</li>
+        <li>Asignaciones que se hacen o se consultan cada mes.</li>
+        <li>Documentos subidos y vinculados a los equipos.</li>
+      </ul>
+    </div>
+
+    <div class="cell propuesta">
+      <h2>Propuesta de valor</h2>
+      <p class="quote">"Ten el control de los equipos de todos tus clientes en un solo sistema, sin mezclar la información de cada uno."</p>
+      <p>La empresa de soporte ve todo lo de cada cliente por separado, y con solo escanear un QR sabe en qué estado está el equipo y qué historial tiene.</p>
+    </div>
+
+    <div class="cell ventaja">
+      <h2>Ventaja especial</h2>
+      <ul>
+        <li>Una sola plataforma puede atender a varias empresas de soporte a la vez, y cada una ve solo lo suyo, sin mezclarse con las demás.</li>
+        <li>El QR deja todo el historial y los documentos del equipo a un escaneo de distancia, ya no hay que buscar en carpetas o correos.</li>
+      </ul>
+    </div>
+
+    <div class="cell canales">
+      <h2>Canales</h2>
+      <ul>
+        <li>Ofrecer el sistema directamente a empresas de soporte TI que conozcamos o contactemos.</li>
+        <li>Recomendaciones de una empresa de soporte a otra dentro del mismo rubro.</li>
+        <li>Más adelante, presencia en LinkedIn o grupos de TI, cuando el proyecto crezca.</li>
+      </ul>
+    </div>
+
+    <div class="cell segmentos">
+      <h2>Segmentos de clientes</h2>
+      <ul>
+        <li><strong>El que paga:</strong> la empresa de soporte TI que atiende a varios clientes.</li>
+        <li><strong>Quién usa el sistema:</strong> el personal de TI/soporte de esa empresa, que registra y consulta la info.</li>
+        <li><strong>Quién aparece en los registros:</strong> los colaboradores de las empresas atendidas, a quienes se les asigna un equipo.</li>
+      </ul>
+    </div>
+
+    <div class="cell costos">
+      <h2>Estructura de costos</h2>
+      <p>Por ahora el sistema se desarrolla y se prueba en local, no hay gasto de hosting todavía.</p>
+      <p><strong>MVP público desplegado</strong> (cuando el sistema ya no esté solo en local):</p>
+      <ul>
+        <li>Hosting / VPS: ~$5–12 USD al mes</li>
+        <li>Dominio: ~$10–15 USD al año</li>
+        <li>Espacio para guardar documentos e imágenes (actas, facturas, fotos): poco al inicio, va subiendo con el uso</li>
+        <li>Total aproximado para empezar: ~$15–25 USD al mes</li>
+        <li>Mantenimiento: en una etapa más adelante del MVP se podría considerar la contratación de un desarrollador full stack, cuyo precio será definido en su momento</li>
+      </ul>
+    </div>
+
+    <div class="cell ingresos">
+      <h2>Fuentes de ingresos</h2>
+      <p>Se cobra una mensualidad a cada empresa de soporte que use el sistema, según cuántos equipos tenga registrados.</p>
+      <table class="pricing">
+        <tr><th>Plan</th><th>Equipos</th><th>Precio mensual</th></tr>
+        <tr><td>Básico</td><td>Hasta 50</td><td>S/ 1.00/equipo</td></tr>
+        <tr><td>Profesional</td><td>51-200</td><td>S/ 0.80/equipo</td></tr>
+        <tr><td>Empresarial</td><td>201+</td><td>S/ 0.50/equipo</td></tr>
+      </table>
+      <p class="note">Precios estimados para empezar en el mercado peruano, todavía por confirmar cuando se hable con clientes reales.</p>
+    </div>
+
+  </div>
+
+  <div class="footer-tag">Sistema Web de Gestión y Control de Activos TI Multicliente · Lean Canvas de trabajo</div>
+</div>
+</body>
+</html>
