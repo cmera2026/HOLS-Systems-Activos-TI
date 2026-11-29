@@ -48,7 +48,7 @@ Toda la documentación del proyecto, ordenada por unidad del curso.
 | Acta de pruebas de aceptación (UAT) | [planes/05_Acta_UAT.pdf](planes/05_Acta_UAT.pdf) |
 | Despliegue en Render | [DESPLIEGUE.md](DESPLIEGUE.md) |
 | Plan de monitoreo (Actuator, Prometheus, Grafana) | [planes/04_Plan_Monitoreo.pdf](planes/04_Plan_Monitoreo.pdf) |
-| Plan de mantenimiento y backups | [MANTENIMIENTO.md](MANTENIMIENTO.md) *(pendiente)* |
+| Plan de mantenimiento y backups | [MANTENIMIENTO.md](MANTENIMIENTO.md) |
 | Manual de usuario | [planes/06_Manual_Usuario.pdf](planes/06_Manual_Usuario.pdf) |
 
 ## Informe final
