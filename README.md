@@ -1,12 +1,46 @@
 # HOLS Activos · Sistema Web de Gestión y Control de Activos TI
 
-**Proyecto:** HS-2026-009 · HOLS SYSTEMS PERÚ
-**Curso:** Integrador I: Sistemas – Software · UTP · Docente: Mg. Marco Antonio Flores Torres
-**Equipo:** Carlos José Mera Ticona (PM) · Carlos Alberto Mera Ticona (Full Stack / Arquitectura) · Álvaro Ramírez Crisóstomo (BD) · Josué David Trujillo Flores (Análisis y pruebas)
+**Proyecto:** HS-2026-009 · HOLS SYSTEMS PERÚ S.A.C.
+**Curso:** Integrador I: Sistemas – Software · UTP · Grupo 06 · Sección 39152 · Docente: Mag. Ing. Marco Antonio Flores Torres
 
-Plataforma web multi-tenant donde cada empresa de soporte TI administra los equipos de sus clientes:
-registro con código y QR único, asignación y devolución con acta en PDF, historial inmutable,
-auditoría de todas las operaciones y reportes en pantalla, Excel y PDF.
+| | |
+|---|---|
+| 🌐 Sistema publicado | https://hols-activos.onrender.com (la primera carga tarda ~1 min si estaba dormido) |
+| 🎥 Video de la exposición | [youtu.be/VdpcrTZKlFw](https://youtu.be/VdpcrTZKlFw) |
+| 📄 Informe final | [docs/informe/HOLS_Informe_Final.pdf](docs/informe/HOLS_Informe_Final.pdf) |
+| 📚 Documentación | [docs/README.md](docs/README.md) (planes, diagramas, prototipo, seguridad) |
+| 🏷️ Versión | `v1.0.0` |
+
+## El problema que resuelve
+
+HOLS SYSTEMS PERÚ entrega, recoge y repara los equipos de cómputo de unas diez empresas cliente. El control se
+llevaba en varios Excel, carpetas de OneDrive y actas en Word: ubicar un equipo tomaba de 5 a 15 minutos, las actas
+no quedaban ligadas al equipo y no había un historial confiable de quién tuvo qué.
+
+**HOLS Activos** es una plataforma web multiempresa donde cada empresa de soporte TI administra los equipos de sus
+clientes: registro con código y QR único, asignación y devolución con acta en PDF, historial inmutable,
+auditoría de todas las operaciones y reportes en pantalla, Excel y PDF. Un equipo se encuentra en menos de 3 segundos.
+
+## Integrantes
+
+| Integrante | Rol | GitHub |
+|---|---|---|
+| Carlos José Mera Ticona | Project Manager | `CarlosJMT` |
+| Carlos Alberto Mera Ticona | Full Stack / Arquitectura | `cmera2026` |
+| Álvaro Ramírez Crisóstomo | Base de datos | `ralvaroDev` |
+| Josué David Trujillo Flores | Análisis y pruebas (QA) | `Wolf-coder882` |
+
+## Capturas
+
+| Panel principal | Ficha del equipo con QR |
+|---|---|
+| ![Panel](docs/capturas/01_panel.png) | ![Ficha](docs/capturas/02_ficha_equipo_qr.png) |
+| **Nueva asignación** | **Acta de entrega (PDF)** |
+| ![Asignación](docs/capturas/03_nueva_asignacion.png) | ![Acta](docs/capturas/04_acta_entrega.png) |
+| **Reportes (Excel y PDF)** | **Usuarios y permisos por rol** |
+| ![Reportes](docs/capturas/05_reportes.png) | ![Usuarios](docs/capturas/06_usuarios_permisos.png) |
+| **Auditoría** | **Escanear QR desde el celular** |
+| ![Auditoría](docs/capturas/07_auditoria.png) | <img src="docs/capturas/08_movil_escanear.png" width="260" alt="Escanear QR"> |
 
 ## Tecnologías
 
@@ -17,7 +51,9 @@ auditoría de todas las operaciones y reportes en pantalla, Excel y PDF.
 | Base de datos | PostgreSQL 16+ en local · PostgreSQL 18 en Render |
 | Despliegue y monitoreo | Docker · Render · Spring Boot Actuator + Micrometer · Prometheus · Grafana |
 | Librerías | Google Guava · Apache POI (Excel) · Apache Commons Lang · Logback · ZXing (QR) · OpenPDF (actas y reportes) |
-| Pruebas | JUnit 5 · Mockito · Spring MockMvc |
+| Pruebas | JUnit 5 · Mockito · Spring MockMvc · H2 · JaCoCo |
+| Seguridad | OWASP ZAP · Burp Suite · SonarQube · OWASP Dependency-Check |
+| Build | Maven (Maven Wrapper `mvnw`) |
 
 ## Arquitectura (MVC + DAO + SOLID)
 
@@ -47,7 +83,9 @@ src/main/resources/
 └── application.properties, logback-spring.xml
 src/test/java/      Pruebas de servicios, controladores y utilidades
 database/           Scripts SQL (01 esquema, 02 datos de prueba, 03 usuario de la app, 04 clientes de ejemplo)
-scripts/            preparar-bd-local.ps1
+scripts/            preparar-bd-local.ps1, respaldar-bd.ps1, crear-certificado-local.ps1
+monitoreo/          Prometheus, Grafana y reglas de alerta
+docs/               Informe final, planes, diagramas, prototipo, capturas y reportes de seguridad
 ```
 
 **SOLID aplicado:** responsabilidad única (por ejemplo `EquipoService` escribe y `EquipoConsultaService` consulta),
@@ -99,8 +137,13 @@ y abrir https://localhost:8443.
 **3. Pruebas**
 
 ```bash
-.\mvnw test
+.\mvnw test      # solo las pruebas
+.\mvnw verify    # pruebas + cobertura (falla si baja del 70 %)
 ```
+
+Resultado: **286 pruebas, 0 fallos** (JUnit 5, Mockito, MockMvc y H2). La cobertura de JaCoCo (**75,4 %** de líneas)
+queda en `target/site/jacoco/index.html`. Los casos de prueba están en [docs/CASOS_DE_PRUEBA.md](docs/CASOS_DE_PRUEBA.md)
+y las pruebas de seguridad (OWASP ZAP, Burp Suite, SonarQube, Dependency-Check) en [docs/SEGURIDAD.md](docs/SEGURIDAD.md).
 
 ## Usuarios de prueba
 
@@ -155,6 +198,11 @@ En local se leen del archivo `.env`; en Render se cargan en *Environment* del se
 | DAO | Consultas parametrizadas (Spring Data / JPA), sin concatenar texto del usuario |
 | Base de datos | Usuario `hols_app` con mínimo privilegio; contraseñas con BCrypt; triggers que impiden editar historial y auditoría |
 | Proyecto | Credenciales fuera del código (`.env`), logs sin datos sensibles, dependencias en versiones actuales |
+
+## Control de versiones
+
+GitFlow: `main` (versión estable, se despliega sola en Render) ← `develop` (integración) ← ramas `feature/*`,
+que entran por Pull Request revisado. La versión final está marcada con el tag `v1.0.0`. Detalle en [docs/GIT.md](docs/GIT.md).
 
 ## Notas
 

@@ -1,0 +1,292 @@
+// HS-2026-009 · Sistema Web de Gestión y Control de Activos TI Multicliente
+// Pegar en https://dbdiagram.io para ver el diagrama
+Project HS_2026_009 { database_type: "PostgreSQL" }
+
+Table planes [headercolor: #2F6FB5] {
+  id_plan SMALLINT [pk, increment]
+  nombre "VARCHAR(30)" [not null, unique]
+  equipos_min INT [not null]
+  equipos_max INT
+  precio_por_equipo "NUMERIC(6,2)" [not null]
+  activo BOOLEAN [not null, default: `true`]
+  Note: 'Planes de suscripción mensual según cantidad de equipos (Lean Canvas).'
+}
+
+Table empresas_soporte [headercolor: #2F6FB5] {
+  id_empresa_soporte INT [pk, increment]
+  id_plan SMALLINT [not null]
+  ruc "CHAR(11)" [not null, unique]
+  razon_social "VARCHAR(150)" [not null]
+  email_contacto "VARCHAR(150)" [not null]
+  telefono "VARCHAR(20)"
+  activo BOOLEAN [not null, default: `true`]
+  created_at TIMESTAMPTZ [not null, default: `now()`]
+  updated_at TIMESTAMPTZ [not null, default: `now()`]
+  Note: 'Tenant. Empresa de soporte TI que usa la plataforma y paga la suscripción.'
+}
+
+Table empresas_cliente [headercolor: #2F6FB5] {
+  id_cliente INT [pk, increment]
+  id_empresa_soporte INT [not null]
+  ruc "CHAR(11)" [not null]
+  razon_social "VARCHAR(150)" [not null]
+  contacto_nombre "VARCHAR(120)"
+  contacto_email "VARCHAR(150)"
+  telefono "VARCHAR(20)"
+  direccion "VARCHAR(200)"
+  activo BOOLEAN [not null, default: `true`]
+  created_at TIMESTAMPTZ [not null, default: `now()`]
+  updated_at TIMESTAMPTZ [not null, default: `now()`]
+
+  indexes {
+    (id_empresa_soporte, ruc) [unique, name: "uq_cliente_ruc_por_tenant"]
+    (id_cliente, id_empresa_soporte) [unique, name: "uq_cliente_tenant"]
+  }
+  Note: 'Empresas a las que la empresa de soporte presta servicio (ej. clientes de HOLS).'
+}
+
+Table colaboradores [headercolor: #2F6FB5] {
+  id_colaborador INT [pk, increment]
+  id_cliente INT [not null]
+  numero_documento "VARCHAR(15)" [not null]
+  nombres "VARCHAR(80)" [not null]
+  apellidos "VARCHAR(80)" [not null]
+  cargo "VARCHAR(80)"
+  area "VARCHAR(80)"
+  email "VARCHAR(150)"
+  activo BOOLEAN [not null, default: `true`]
+  created_at TIMESTAMPTZ [not null, default: `now()`]
+
+  indexes {
+    (id_cliente, numero_documento) [unique, name: "uq_colaborador_doc"]
+    (id_colaborador, id_cliente) [unique, name: "uq_colaborador_cliente"]
+  }
+  Note: 'Trabajadores de las empresas cliente a quienes se les asigna un equipo.'
+}
+
+Table roles [headercolor: #6B46C1] {
+  id_rol SMALLINT [pk, increment]
+  codigo "VARCHAR(20)" [not null, unique]
+  nombre "VARCHAR(60)" [not null]
+  descripcion "VARCHAR(200)"
+}
+
+Table permisos [headercolor: #6B46C1] {
+  id_permiso SMALLINT [pk, increment]
+  codigo "VARCHAR(40)" [not null, unique]
+  modulo "VARCHAR(10)" [not null]
+  descripcion "VARCHAR(150)" [not null]
+}
+
+Table rol_permiso [headercolor: #6B46C1] {
+  id_rol SMALLINT
+  id_permiso SMALLINT
+
+  indexes {
+    (id_rol, id_permiso) [pk]
+  }
+  Note: 'Tabla intermedia N:M entre roles y permisos.'
+}
+
+Table usuarios [headercolor: #6B46C1] {
+  id_usuario INT [pk, increment]
+  id_empresa_soporte INT [not null]
+  id_rol SMALLINT [not null]
+  nombres "VARCHAR(80)" [not null]
+  apellidos "VARCHAR(80)" [not null]
+  email "VARCHAR(150)" [not null]
+  password_hash "VARCHAR(255)" [not null]
+  activo BOOLEAN [not null, default: `true`]
+  ultimo_acceso TIMESTAMPTZ
+  created_at TIMESTAMPTZ [not null, default: `now()`]
+  updated_at TIMESTAMPTZ [not null, default: `now()`]
+
+  indexes {
+    (id_usuario, id_empresa_soporte) [unique, name: "uq_usuario_tenant"]
+  }
+  Note: 'Usuarios del sistema (coordinador, gerente, técnico, admin, auditor).'
+}
+
+Table tipos_equipo [headercolor: #B7791F] {
+  id_tipo_equipo SMALLINT [pk, increment]
+  nombre "VARCHAR(50)" [not null, unique]
+}
+
+Table marcas [headercolor: #B7791F] {
+  id_marca SMALLINT [pk, increment]
+  nombre "VARCHAR(50)" [not null, unique]
+}
+
+Table modelos [headercolor: #B7791F] {
+  id_modelo INT [pk, increment]
+  id_marca SMALLINT [not null]
+  id_tipo_equipo SMALLINT [not null]
+  nombre "VARCHAR(80)" [not null]
+
+  indexes {
+    (id_marca, nombre) [unique, name: "uq_modelo_marca"]
+  }
+  Note: 'Cada modelo pertenece a una marca y a un tipo de equipo (evita repetir marca/tipo en equipos → 3FN).'
+}
+
+Table estados_equipo [headercolor: #B7791F] {
+  id_estado SMALLINT [pk, increment]
+  codigo "VARCHAR(20)" [not null, unique]
+  nombre "VARCHAR(40)" [not null]
+}
+
+Table tipos_documento [headercolor: #B7791F] {
+  id_tipo_documento SMALLINT [pk, increment]
+  codigo "VARCHAR(20)" [not null, unique]
+  nombre "VARCHAR(60)" [not null]
+}
+
+Table equipos [headercolor: #2F855A] {
+  id_equipo INT [pk, increment]
+  id_empresa_soporte INT [not null]
+  id_cliente_propietario INT
+  id_modelo INT [not null]
+  id_estado SMALLINT [not null]
+  codigo_activo "VARCHAR(20)" [not null]
+  numero_serie "VARCHAR(60)" [not null]
+  codigo_qr UUID [not null, unique, default: `gen_random_uuid()`]
+  especificaciones TEXT
+  fecha_compra DATE
+  costo_compra "NUMERIC(10,2)"
+  fecha_fin_garantia DATE
+  observaciones TEXT
+  id_usuario_registro INT [not null]
+  created_at TIMESTAMPTZ [not null, default: `now()`]
+  updated_at TIMESTAMPTZ [not null, default: `now()`]
+
+  indexes {
+    (id_empresa_soporte, numero_serie) [unique, name: "uq_equipo_serie"]
+    (id_empresa_soporte, codigo_activo) [unique, name: "uq_equipo_codigo"]
+    (id_equipo, id_empresa_soporte) [unique, name: "uq_equipo_tenant"]
+  }
+  Note: 'Activos TI (laptops, PCs, celulares, monitores, impresoras). No se borran: se pasan a DESCARTADO.'
+}
+
+Table asignaciones [headercolor: #2F855A] {
+  id_asignacion INT [pk, increment]
+  id_equipo INT [not null]
+  id_cliente INT [not null]
+  id_colaborador INT
+  id_tecnico INT [not null]
+  id_usuario_registro INT [not null]
+  fecha_asignacion TIMESTAMPTZ [not null, default: `now()`]
+  ubicacion "VARCHAR(150)"
+  observaciones TEXT
+  fecha_devolucion TIMESTAMPTZ
+  id_estado_devolucion SMALLINT
+  id_usuario_devolucion INT
+  observaciones_devolucion TEXT
+
+  indexes {
+    (id_asignacion, id_equipo) [unique, name: "uq_asignacion_equipo"]
+  }
+  Note: 'Entrega de un equipo a un cliente/colaborador y su devolución.'
+}
+
+Table documentos [headercolor: #2F855A] {
+  id_documento INT [pk, increment]
+  id_equipo INT [not null]
+  id_asignacion INT
+  id_tipo_documento SMALLINT [not null]
+  nombre_archivo "VARCHAR(255)" [not null]
+  ruta_archivo "VARCHAR(500)" [not null, unique]
+  tipo_mime "VARCHAR(100)" [not null]
+  tamano_bytes INT [not null]
+  descripcion "VARCHAR(255)"
+  id_usuario_subida INT [not null]
+  created_at TIMESTAMPTZ [not null, default: `now()`]
+}
+
+Table movimientos [headercolor: #C0392B] {
+  id_movimiento BIGINT [pk, increment]
+  id_equipo INT [not null]
+  tipo_movimiento "VARCHAR(20)" [not null]
+  id_estado_anterior SMALLINT
+  id_estado_nuevo SMALLINT [not null]
+  id_asignacion INT
+  id_usuario INT [not null]
+  observacion TEXT
+  fecha TIMESTAMPTZ [not null, default: `now()`]
+  Note: 'Bitácora de lo que le pasa a cada equipo. Se llena con triggers y no se puede editar ni borrar.'
+}
+
+Table auditoria [headercolor: #C0392B] {
+  id_auditoria BIGINT [pk, increment]
+  id_empresa_soporte INT
+  id_usuario INT
+  accion "VARCHAR(10)" [not null]
+  tabla_afectada "VARCHAR(50)"
+  id_registro BIGINT
+  datos_anteriores JSONB
+  datos_nuevos JSONB
+  ip_origen INET
+  fecha TIMESTAMPTZ [not null, default: `now()`]
+  Note: 'Log de operaciones. Solo lectura para el Auditor Interno; no se puede modificar.'
+}
+
+TableGroup "Multi-tenant" {
+  planes
+  empresas_soporte
+  empresas_cliente
+  colaboradores
+}
+TableGroup "Seguridad" {
+  roles
+  permisos
+  rol_permiso
+  usuarios
+}
+TableGroup "Catálogos" {
+  tipos_equipo
+  marcas
+  modelos
+  estados_equipo
+  tipos_documento
+}
+TableGroup "Núcleo" {
+  equipos
+  asignaciones
+  documentos
+}
+TableGroup "Historial y auditoría" {
+  movimientos
+  auditoria
+}
+
+Ref: empresas_soporte.id_plan > planes.id_plan [delete: restrict]
+Ref: empresas_cliente.id_empresa_soporte > empresas_soporte.id_empresa_soporte [delete: restrict]
+Ref: colaboradores.id_cliente > empresas_cliente.id_cliente [delete: cascade]
+Ref: rol_permiso.id_rol > roles.id_rol [delete: cascade]
+Ref: rol_permiso.id_permiso > permisos.id_permiso [delete: cascade]
+Ref: usuarios.id_empresa_soporte > empresas_soporte.id_empresa_soporte [delete: restrict]
+Ref: usuarios.id_rol > roles.id_rol [delete: restrict]
+Ref: modelos.id_marca > marcas.id_marca [delete: restrict]
+Ref: modelos.id_tipo_equipo > tipos_equipo.id_tipo_equipo [delete: restrict]
+Ref: equipos.id_empresa_soporte > empresas_soporte.id_empresa_soporte [delete: restrict]
+Ref: equipos.id_modelo > modelos.id_modelo [delete: restrict]
+Ref: equipos.id_estado > estados_equipo.id_estado [delete: restrict]
+Ref: equipos.id_usuario_registro > usuarios.id_usuario [delete: restrict]
+Ref: equipos.id_cliente_propietario > empresas_cliente.id_cliente [delete: restrict]
+Ref: asignaciones.id_equipo > equipos.id_equipo [delete: restrict]
+Ref: asignaciones.id_cliente > empresas_cliente.id_cliente [delete: restrict]
+Ref: asignaciones.id_tecnico > usuarios.id_usuario [delete: restrict]
+Ref: asignaciones.id_usuario_registro > usuarios.id_usuario [delete: restrict]
+Ref: asignaciones.id_estado_devolucion > estados_equipo.id_estado [delete: restrict]
+Ref: asignaciones.id_usuario_devolucion > usuarios.id_usuario [delete: restrict]
+Ref: asignaciones.id_colaborador > colaboradores.id_colaborador [delete: restrict]
+Ref: documentos.id_equipo > equipos.id_equipo [delete: restrict]
+Ref: documentos.id_tipo_documento > tipos_documento.id_tipo_documento [delete: restrict]
+Ref: documentos.id_usuario_subida > usuarios.id_usuario [delete: restrict]
+Ref: documentos.id_asignacion > asignaciones.id_asignacion [delete: restrict]
+Ref: movimientos.id_equipo > equipos.id_equipo [delete: restrict]
+Ref: movimientos.id_estado_anterior > estados_equipo.id_estado [delete: restrict]
+Ref: movimientos.id_estado_nuevo > estados_equipo.id_estado [delete: restrict]
+Ref: movimientos.id_usuario > usuarios.id_usuario [delete: restrict]
+Ref: movimientos.id_asignacion > asignaciones.id_asignacion [delete: restrict]
+Ref: auditoria.id_empresa_soporte > empresas_soporte.id_empresa_soporte [delete: restrict]
+Ref: auditoria.id_usuario > usuarios.id_usuario [delete: restrict]
