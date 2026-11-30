@@ -6,7 +6,7 @@
 | | |
 |---|---|
 | 🌐 Sistema publicado | https://hols-activos.onrender.com (la primera carga tarda ~1 min si estaba dormido) |
-| 🎥 Video de la exposición | _pendiente_ |
+| 🎥 Video de la exposición | [youtu.be/VdpcrTZKlFw](https://youtu.be/VdpcrTZKlFw) |
 | 📄 Informe final | [docs/informe/HOLS_Informe_Final.pdf](docs/informe/HOLS_Informe_Final.pdf) |
 | 📚 Documentación | [docs/README.md](docs/README.md) (planes, diagramas, prototipo, seguridad) |
 | 🏷️ Versión | `v1.0.0` |
